@@ -43,7 +43,7 @@ main{padding-block:22px 40px}
 .pic{aspect-ratio:5121/7268;position:relative;display:grid;place-items:center;overflow:hidden}
 .pic img{width:93%;height:95%;object-fit:contain;cursor:grab}
 .pic.over{background:#ffe3a0}
-.add{width:100%;height:100%;background:none;color:#6b6260;font-weight:500;border-radius:0;padding:4px}.add:hover{background:#f6f1ef}
+.add{width:100%;height:100%;background:none;color:#6b6260;font-weight:500;border-radius:0;padding:4px}.ops .gap{font-size:14px;font-weight:500}.add:hover{background:#f6f1ef}
 .ops{position:absolute;inset:auto 0 0;display:flex;background:#fffffff0;border-top:1px solid #ddd}
 .ops>*{flex:1;position:relative}.ops select{position:absolute;inset:0;opacity:0;height:100%;padding:0;cursor:pointer}.ops label{display:grid;place-items:center;color:#222}.ops label:focus-within{outline:3px solid #f5b400}
 .ops button{padding:0;min-height:42px;background:none;color:#222;border-radius:0}.ops button:hover:enabled{background:#f3d9d7}
@@ -87,10 +87,14 @@ addEventListener('pagehide',write);
 const open=()=>new Promise(r=>{try{const q=indexedDB.open('equipment-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onerror=()=>r();q.onsuccess=()=>{db=q.result;const g=store('readonly').get('draft');g.onerror=()=>r();g.onsuccess=()=>r(g.result)}}catch(e){r()}});
 
 const say=(t,act,fn)=>{$('msg').textContent=t;if(act){const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=act;b.onclick=fn;$('msg').append(b)}};
-const all=()=>sys.flatMap(g=>g.items),pagesOf=n=>Math.ceil(n/PER);
-const count=()=>$('split').checked?sys.reduce((n,g)=>n+pagesOf(g.items.length),0):pagesOf(all().length);
+// 刪除照片後 items 裡留下 null，代表保留的空格
+const all=()=>sys.flatMap(g=>g.items).filter(Boolean),pagesOf=n=>Math.ceil(n/PER);
+const used=L=>{let n=L.length;while(n&&!L[n-1])n--;return n};
+const shown=L=>$('split').checked?used(L):L.length;
+const put=(L,it)=>{L[used(L)]=it};
+const count=()=>$('split').checked?sys.reduce((n,g)=>n+pagesOf(used(g.items)),0):pagesOf(used(sys.flatMap(g=>g.items)));
 const status=()=>{const a=all(),e=a.filter(i=>!i.cap.trim()).length;say(a.length?`共 ${a.length} 張照片，Word 有 ${count()} 頁。${e?`還有 ${e} 張沒有說明。`:'說明都填好了。'}`:'還沒有照片。把照片拖到下面的系統，或點「加入照片」。')};
-const change=(text,fn)=>{const old=sys.map(g=>({...g,items:g.items.map(i=>({...i}))})),ol=[...learn];fn();draw();keep();say(text,'復原',()=>{sys=old;learn=ol;draw();keep();status()})};
+const change=(text,fn)=>{const old=sys.map(g=>({...g,items:g.items.map(i=>i&&{...i})})),ol=[...learn];fn();draw();keep();say(text,'復原',()=>{sys=old;learn=ol;draw();keep();status()})};
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 
 const ico={l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',t:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',m:'<path d="M3 7h6l2 2h10v10H3zM10 14h6M13 11l3 3-3 3"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
@@ -98,13 +102,13 @@ const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
 const op=(k,t,g,i,d)=>`<button type="button" data-op="${k}" data-g="${g}" data-i="${i}" aria-label="第 ${i+1} 張${t}" title="${t}" ${d?'disabled':''}>${svg(k)}</button>`;
 function draw(){
   let pg=0;const split=$('split').checked;
-  $('sheets').innerHTML=sys.map((G,g)=>{const L=G.items,n=pagesOf(L.length);let h=`<section class="sys" data-g="${g}"><div class="bar"><input class="nm" id="nm${G.id}" data-n="${g}" maxlength="30" value="${esc(G.name)}" aria-label="系統名稱" autocomplete="off"><span>${L.length} 張</span>
-<button type="button" class="quiet" data-b="up" data-g="${g}" ${g?'':'disabled'}>上移</button><button type="button" class="quiet" data-b="down" data-g="${g}" ${g<sys.length-1?'':'disabled'}>下移</button>${L.length?`<button type="button" class="quiet" data-b="add" data-g="${g}">加入照片</button><button type="button" class="quiet" data-b="fill" data-g="${g}">空白說明填入系統名稱</button><button type="button" class="quiet" data-b="sort" data-g="${g}">依檔名排序</button>${hosted?'':`<button type="button" class="quiet" data-b="auto" data-g="${g}">重新自動分類</button>`}`:''}<button type="button" class="quiet" data-b="del" data-g="${g}">刪除系統</button></div>`;
+  $('sheets').innerHTML=sys.map((G,g)=>{const L=G.items,len=shown(L),n=pagesOf(len),num=L.filter(Boolean).length;let h=`<section class="sys" data-g="${g}"><div class="bar"><input class="nm" id="nm${G.id}" data-n="${g}" maxlength="30" value="${esc(G.name)}" aria-label="系統名稱" autocomplete="off"><span>${num} 張</span>
+<button type="button" class="quiet" data-b="up" data-g="${g}" ${g?'':'disabled'}>上移</button><button type="button" class="quiet" data-b="down" data-g="${g}" ${g<sys.length-1?'':'disabled'}>下移</button>${num?`<button type="button" class="quiet" data-b="add" data-g="${g}">加入照片</button><button type="button" class="quiet" data-b="fill" data-g="${g}">空白說明填入系統名稱</button><button type="button" class="quiet" data-b="sort" data-g="${g}">依檔名排序</button>${hosted?'':`<button type="button" class="quiet" data-b="auto" data-g="${g}">重新自動分類</button>`}`:''}<button type="button" class="quiet" data-b="del" data-g="${g}">刪除系統</button></div>`;
     if(!n)h+=`<button type="button" class="empty" data-b="add" data-g="${g}">拖照片到這裡，或點一下加入</button>`;
     h+='<div class="sheets">';
-    for(let p=0;p<n;p++){h+=`<figure class="sheet"><figcaption>${split?`Word 第 ${++pg} 頁`:`第 ${p*PER+1} 到 ${Math.min(L.length,p*PER+PER)} 張`}</figcaption><div class="paper"><div class="grid">`;
-      for(let i=p*PER;i<p*PER+PER;i++)h+=L[i]?`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><img draggable="true" data-g="${g}" data-i="${i}" alt="第 ${i+1} 張照片">${L[i].auto?'<span class="tag">自動分類</span>':''}<div class="ops">${op('l','往前移',g,i,!i)}${op('r','往後移',g,i,i===L.length-1)}<label title="移到其他系統">${svg('m')}<select data-m="${i}" data-g="${g}" aria-label="第 ${i+1} 張移到其他系統">${sys.map((o,k)=>`<option value="${k}" ${k===g?'selected':''}>${esc(o.name||'未命名系統')}</option>`).join('')}</select></label>${op('t','旋轉',g,i)}${op('x','移除',g,i)}</div></div><input id="cap${G.id}-${i}" data-c="${i}" data-g="${g}" list="names" maxlength="50" value="${esc(L[i].cap)}" placeholder="填寫說明" aria-label="第 ${i+1} 張說明" autocomplete="off"></div>`
-        :`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><button type="button" class="add" data-b="add" data-g="${g}">加入照片</button></div><input disabled aria-label="空白說明欄"></div>`;
+    for(let p=0;p<n;p++){h+=`<figure class="sheet"><figcaption>${split?`Word 第 ${++pg} 頁`:`第 ${p*PER+1} 到 ${Math.min(len,p*PER+PER)} 格`}</figcaption><div class="paper"><div class="grid">`;
+      for(let i=p*PER;i<p*PER+PER;i++)h+=L[i]?`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><img draggable="true" data-g="${g}" data-i="${i}" alt="第 ${i+1} 張照片">${L[i].auto?'<span class="tag">自動分類</span>':''}<div class="ops">${op('l','往前移',g,i,!i)}${op('r','往後移',g,i,i===L.length-1)}<label title="移到其他系統">${svg('m')}<select data-m="${i}" data-g="${g}" aria-label="第 ${i+1} 張移到其他系統">${sys.map((o,k)=>`<option value="${k}" ${k===g?'selected':''}>${esc(o.name||'未命名系統')}</option>`).join('')}</select></label>${op('t','旋轉',g,i)}${op('x','刪除照片',g,i)}</div></div><input id="cap${G.id}-${i}" data-c="${i}" data-g="${g}" list="names" maxlength="50" value="${esc(L[i].cap)}" placeholder="填寫說明" aria-label="第 ${i+1} 張說明" autocomplete="off"></div>`
+        :`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><button type="button" class="add" data-b="add" data-g="${g}" data-i="${i}">加入照片</button>${i<len?`<div class="ops"><button type="button" class="gap" data-op="gap" data-g="${g}" data-i="${i}">移除空格</button></div>`:''}</div><input disabled aria-label="空白說明欄"></div>`;
       h+='</div></div></figure>'}
     return h+'</div></section>'}).join('');
   document.querySelectorAll('img[data-i]').forEach(m=>m.src=url(sys[m.dataset.g].items[m.dataset.i]));
@@ -154,7 +158,7 @@ async function classify(it){ // 回傳系統，看不出來回傳 null
 const remember=(it,name)=>{learn=learn.filter(l=>l.k!==it.k);if(!it.vec||!name.trim()||name.trim()===NONE)return;learn.push({k:it.k,name,v:it.vec});const same=learn.filter(l=>l.name===name);if(same.length>60)learn.splice(learn.indexOf(same[0]),1)};
 const unsorted=()=>{let g=sys.find(g=>g.name.trim()===NONE);if(!g)sys.unshift(g=mk(NONE));return g};
 const breathe=()=>new Promise(r=>setTimeout(r,20));
-async function add(list,G){
+async function add(list,G,slot){
   if(busy)return;busy=true;const auto=!G&&$('to').value==='auto',bad=[],fs=[...list];let n=0,ok=0,un=0,fail=false;
   if(!auto&&!G)G=sys.find(g=>g.id==$('to').value)||unsorted();
   if(auto)try{await startAI()}catch(e){fail=true}
@@ -162,7 +166,7 @@ async function add(list,G){
     try{it={...await toJpeg(f),name:f.name,cap:'',k:Math.random().toString(36).slice(2)+Date.now()}}catch(e){bad.push(f.name);continue}
     let to=G;if(auto){to=null;if(!fail)try{to=await classify(it)}catch(e){fail=true}if(to){it.auto=true;ok++}else{to=unsorted();un++}}
     else if(ai)try{await feature(it)}catch(e){}
-    (sys.includes(to)?to:unsorted()).items.push(it)}
+    const L=(sys.includes(to)?to:unsorted()).items;if(slot!=null&&L[slot]===null){L[slot]=it;slot=L.indexOf(null,slot);if(slot<0)slot=null}else put(L,it)}
   busy=false;draw();keep();status();
   const m=[];if(auto&&fail)m.push('自動分類無法啟動，照片先放在「未分類」。請確認網路後按「重新自動分類」。');
   else if(auto&&ok+un)m.push(`已自動分類 ${ok} 張${un?`，${un} 張看不出來，放在「未分類」`:''}。請逐張確認。`);
@@ -170,8 +174,8 @@ async function add(list,G){
   if(m.length)say(m.join(' '));
 }
 async function resort(G){
-  if(busy)return;busy=true;const out=new Map();try{await startAI();let n=0;for(const it of G.items){say(`正在分類第 ${++n} 張，共 ${G.items.length} 張`);await breathe();out.set(it.k,await classify(it))}}catch(e){busy=false;return say('自動分類無法啟動，請確認網路後再試一次。')}
-  busy=false;let ok=0;const L=G.items.length;change('',()=>{const its=G.items;G.items=[];for(const it of its){const t=out.get(it.k);it.auto=!!t;if(t)ok++;(t||unsorted()).items.push(it)}});
+  if(busy)return;busy=true;const out=new Map();try{await startAI();let n=0;for(const it of G.items.filter(Boolean)){say(`正在分類第 ${++n} 張，共 ${G.items.filter(Boolean).length} 張`);await breathe();out.set(it.k,await classify(it))}}catch(e){busy=false;return say('自動分類無法啟動，請確認網路後再試一次。')}
+  busy=false;let ok=0;const its=G.items.filter(Boolean),L=its.length;change('',()=>{for(const it of its){const t=out.get(it.k),to=t||unsorted();it.auto=!!t;if(t)ok++;if(to!==G){G.items.splice(G.items.indexOf(it),1);put(to.items,it)}}});
   $('msg').prepend(`已重新分類，${ok} 張有結果${L-ok?`，${L-ok} 張看不出來`:''}。`);
 }
 
@@ -195,11 +199,11 @@ async function docx(groups){
   const files=[
   ['[Content_Types].xml',`${HEAD}<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/></Types>`],
   ['_rels/.rels',`${HEAD}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="rId1" Type="${R1}/officeDocument" Target="word/document.xml"/></Relationships>`],
-  ['word/_rels/document.xml.rels',`${HEAD}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="s1" Type="${R1}/styles" Target="styles.xml"/><Relationship Id="s2" Type="${R1}/settings" Target="settings.xml"/>${list.map((_,i)=>`<Relationship Id="img${i+1}" Type="${R1}/image" Target="media/image${i+1}.jpg"/>`).join('')}</Relationships>`],
+  ['word/_rels/document.xml.rels',`${HEAD}<Relationships xmlns="${NS}package/2006/relationships"><Relationship Id="s1" Type="${R1}/styles" Target="styles.xml"/><Relationship Id="s2" Type="${R1}/settings" Target="settings.xml"/>${list.map((it,i)=>it&&`<Relationship Id="img${i+1}" Type="${R1}/image" Target="media/image${i+1}.jpg"/>`).join('')}</Relationships>`],
   ['word/settings.xml',`${HEAD}<w:settings xmlns:w="${NS}wordprocessingml/2006/main"><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="14"/></w:compat></w:settings>`],
   ['word/styles.xml',`${HEAD}<w:styles xmlns:w="${NS}wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:eastAsia="新細明體" w:hAnsi="Calibri" w:cs="Times New Roman"/><w:kern w:val="2"/><w:sz w:val="24"/><w:szCs w:val="22"/><w:lang w:val="en-US" w:eastAsia="zh-TW" w:bidi="ar-SA"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:widowControl w:val="0"/></w:pPr></w:style></w:styles>`],
   ['word/document.xml',`${HEAD}<w:document xmlns:w="${NS}wordprocessingml/2006/main" xmlns:r="${R1}" xmlns:wp="${NS}drawingml/2006/wordprocessingDrawing" xmlns:a="${NS}drawingml/2006/main" xmlns:pic="${NS}drawingml/2006/picture" xmlns:mc="${NS}markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body>${body}${tiny(false)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="426" w:right="1800" w:bottom="426" w:left="1800" w:header="0" w:footer="0" w:gutter="0"/><w:docGrid w:type="lines" w:linePitch="360"/></w:sectPr></w:body></w:document>`]];
-  for(let i=0;i<list.length;i++)files.push([`word/media/image${i+1}.jpg`,new Uint8Array(await list[i].blob.arrayBuffer())]);
+  for(let i=0;i<list.length;i++)if(list[i])files.push([`word/media/image${i+1}.jpg`,new Uint8Array(await list[i].blob.arrayBuffer())]);
   return zip(files);
 }
 const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
@@ -216,17 +220,17 @@ function zip(files){ // 不壓縮的 ZIP；照片本身已是 JPEG
 // claude.ai 上用平台的下載功能；其他地方用一般下載
 const dl=hosted?window.claude.use('downloads'):null;
 $('save').onclick=async()=>{
-  if(busy)return;busy=true;$('save').disabled=true;say('正在產生 Word 檔');sys.forEach(g=>g.items.forEach(i=>remember(i,g.name)));keep();
+  if(busy)return;busy=true;$('save').disabled=true;say('正在產生 Word 檔');sys.forEach(g=>g.items.forEach(i=>i&&remember(i,g.name)));keep();
   const filename=($('fname').value.replace(/[\\/:*?"<>|]/g,'').trim()||'設備照片')+'.docx';
-  try{const data=await docx($('split').checked?sys.map(g=>g.items):[all()]);
+  try{const data=await docx($('split').checked?sys.map(g=>g.items.slice(0,used(g.items))):[(L=>L.slice(0,used(L)))(sys.flatMap(g=>g.items))]);
     if(hosted){const d=await dl;if(!d)say('這個檢視方式不能下載檔案。請改用網頁檔版本，或用自己的瀏覽器登入 claude.ai 後開啟。');else{await d.save({filename,data});say(`已儲存 ${filename}`)}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say(`已下載 ${filename}`)}
   }catch(e){say(e?.code==='declined'?'已取消下載。':'下載沒有成功，請再按一次。')}
   busy=false;$('save').disabled=false;
 };
-let into=null;const choose=g=>{into=g;$('files').click()};
+let into=null,spot=null;const choose=(g,i)=>{into=g;spot=i??null;$('files').click()};
 $('pick').onclick=()=>choose(null);
-$('files').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)add(f,into)};
+$('files').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)add(f,into,spot)};
 $('fname').oninput=keep;
 $('split').onchange=()=>{draw();keep();status()};
 $('addsys').onclick=()=>{const v=$('newsys').value.trim();if(!v)return say('請先輸入系統名稱。');if(busy)return;const g=mk(v);change(`已新增「${v}」。`,()=>sys.push(g));$('newsys').value='';$('to').value=g.id};
@@ -235,19 +239,20 @@ $('clear').onclick=()=>!busy&&all().length&&change('已清除全部照片。',()
 let named=null;$('sheets').addEventListener('focusin',e=>{if(e.target.dataset.n!=null)named=e.target.value});
 $('forget').onclick=()=>{const n=learn.length;if(!n)return say('目前沒有學習紀錄。');change(`已清除 ${n} 筆學習紀錄。`,()=>learn=[])};
 $('sheets').oninput=e=>{const d=e.target.dataset;if(d.c!=null){sys[d.g].items[d.c].cap=e.target.value;keep();status()}else if(d.n!=null){sys[d.n].name=e.target.value;keep();targets()}};
-$('sheets').onchange=e=>{const d=e.target.dataset;if(d.n!=null){const nw=e.target.value;if(named!=null&&named!==nw&&!sys.some(g=>g.name===named))learn.forEach(l=>{if(l.name===named)l.name=nw});named=nw;draw();keep()}if(d.m!=null&&!busy){const t=sys[e.target.value];change(`已移到「${t.name}」。`,()=>{const[it]=sys[d.g].items.splice(d.m,1);it.auto=false;remember(it,t.name);t.items.push(it)})}};
+$('sheets').onchange=e=>{const d=e.target.dataset;if(d.n!=null){const nw=e.target.value;if(named!=null&&named!==nw&&!sys.some(g=>g.name===named))learn.forEach(l=>{if(l.name===named)l.name=nw});named=nw;draw();keep()}if(d.m!=null&&!busy){const t=sys[e.target.value];change(`已移到「${t.name}」。`,()=>{const[it]=sys[d.g].items.splice(d.m,1);it.auto=false;remember(it,t.name);put(t.items,it)})}};
 $('sheets').onclick=async e=>{
   const s=e.target.closest('[data-b]'),b=e.target.closest('[data-op]');if(busy||!s&&!b)return;const g=+(s||b).dataset.g,G=sys[g];
   if(s){const k=s.dataset.b;
-    if(k==='add')choose(G);
+    if(k==='add')choose(G,s.dataset.i==null?null:+s.dataset.i);
     else if(k==='auto')resort(G);
-    else if(k==='fill')change(`空白說明已填入「${G.name}」。`,()=>G.items.forEach(i=>{if(!i.cap.trim())i.cap=G.name}));
-    else if(k==='sort')change('已依檔名排序。',()=>G.items.sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true})));
-    else if(k==='del')change(G.items.length?`已刪除「${G.name}」和其中 ${G.items.length} 張照片。`:`已刪除「${G.name}」。`,()=>sys.splice(g,1));
+    else if(k==='fill')change(`空白說明已填入「${G.name}」。`,()=>G.items.forEach(i=>{if(i&&!i.cap.trim())i.cap=G.name}));
+    else if(k==='sort')change('已依檔名排序。',()=>{const o=G.items.filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant',{numeric:true}));G.items=G.items.map(i=>i&&o.shift())});
+    else if(k==='del')change(G.items.some(Boolean)?`已刪除「${G.name}」和其中 ${G.items.filter(Boolean).length} 張照片。`:`已刪除「${G.name}」。`,()=>sys.splice(g,1));
     else{const j=g+(k==='up'?-1:1);change(`「${G.name}」已${k==='up'?'上移':'下移'}。`,()=>{[sys[g],sys[j]]=[sys[j],sys[g]]});const n=$('nm'+G.id);n.closest('.sys').scrollIntoView({block:'nearest'});(document.querySelector(`[data-b=${k}][data-g="${j}"]:enabled`)||n).focus({preventScroll:true})}
     return}
   const i=+b.dataset.i,k=b.dataset.op,L=G.items;
-  if(k==='x')change(`已移除第 ${i+1} 張。`,()=>L.splice(i,1));
+  if(k==='x')change(`已刪除第 ${i+1} 格的照片，後面的照片位置不變。`,()=>{L[i]=null});
+  else if(k==='gap')change('已移除空格，後面的照片往前補。',()=>L.splice(i,1));
   else if(k==='t'){busy=true;try{Object.assign(L[i],await toJpeg(L[i].blob,true),{vec:null})}catch(e){}busy=false;draw();keep()}
   else{const j=i+(k==='l'?-1:1);[L[i],L[j]]=[L[j],L[i]];draw();keep();(document.querySelector(`[data-op=${k}][data-g="${g}"][data-i="${j}"]:enabled`)||$(`cap${G.id}-${j}`)).focus()}
 };
@@ -257,8 +262,8 @@ addEventListener('dragend',()=>{drag=null;unmark()});
 addEventListener('dragover',e=>{e.preventDefault();unmark();const t=e.target.closest?.(drag?'.pic,.sys':'.sys');if(t)t.classList.add('over');else if(!drag)document.body.classList.add('drop')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget){document.body.classList.remove('drop');unmark()}});
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');unmark();const q=e.target.closest?.('.sys'),s=e.target.closest?.('.pic')?.dataset.s,to=q&&+q.dataset.g;
-  if(drag){const[g,i]=drag;drag=null;if(!q||busy||g===to&&(s==null||+s===i))return;change('已調整順序。',()=>{const[it]=sys[g].items.splice(i,1),L=sys[to].items;if(g!==to){it.auto=false;remember(it,sys[to].name)}L.splice(s==null?L.length:Math.min(+s,L.length),0,it)})}
-  else if(e.dataTransfer.files.length)add(e.dataTransfer.files,q?sys[to]:null)});
+  if(drag){const[g,i]=drag;drag=null;if(!q||busy||g===to&&(s==null||+s===i))return;change('已調整順序。',()=>{const F=sys[g].items,L=sys[to].items,it=F[i],gap=s!=null&&L[+s]===null;if(gap&&g===to){L[+s]=it;L[i]=null;return}F.splice(i,1);if(g!==to){it.auto=false;remember(it,sys[to].name)}if(gap)L[+s]=it;else if(s==null||+s>=used(L))put(L,it);else L.splice(+s,0,it)})}
+  else if(e.dataTransfer.files.length)add(e.dataTransfer.files,q?sys[to]:null,s==null?null:+s)});
 if(hosted)document.querySelector('header p').textContent='把會勘照片分到各個消防系統，排好順序、填寫說明，下載每頁 4 張的 Word 檔。照片只在你的瀏覽器裡處理，不會上傳。需要自動分類時，請用 https://wang720715.github.io/fire-photo/';
 draw();status();
 open().then(d=>{if(d?.sys&&!all().length){sys=d.sys;learn=d.learn||[];all().forEach(i=>i.k=i.k||Math.random().toString(36).slice(2));uid=Math.max(0,...sys.map(g=>g.id))+1;$('split').checked=d.split!==false;if(d.fname)$('fname').value=d.fname;draw();status()}});
