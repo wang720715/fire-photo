@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>設備照片排版</title>
-<meta name="claude:search" content="把消防會勘的設備照片排進 Word 表格的工具。自動判斷照片屬於哪個消防系統，也可自行拖曳排列系統和照片，填寫說明，再下載每頁四張、下方附說明欄的 Word 檔。紅色頁首，下方是仿 A4 紙張的即時預覽。也可稱為照片黏貼表、會勘照片產生器。">
+<meta name="claude:search" content="把消防會勘的設備照片排進 Word 表格的工具。自動判斷照片屬於哪個消防系統，也可自行拖曳排列系統和照片，填寫說明，再下載每頁四張、下方附說明欄的 Word 檔。可以管理多個案子，自動儲存，分幾天完成。紅色頁首，下方是仿 A4 紙張的即時預覽。也可稱為照片黏貼表、會勘照片產生器。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -33,6 +33,7 @@ main{padding-block:22px 40px}
 .bar button{padding:8px 14px}
 .tag{position:absolute;top:6px;left:6px;background:#ffe3a0;color:#3d2a00;font-size:13px;padding:1px 8px;border-radius:4px}
 .tip{margin:0 0 4px;font-size:14px;color:var(--soft)}
+#case{background:var(--panel);border-radius:8px;padding:14px 16px 10px;margin-bottom:18px}#case .f{flex:1 1 220px;max-width:340px}#case .tip{margin:8px 0 0}#saved.bad{color:var(--red);font-weight:700}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #saved.bad{color:#ff9d96}}:root[data-theme=dark] #saved.bad{color:#ff9d96}
 .empty{width:100%;min-height:76px;border:2px dashed var(--rule);background:none;color:var(--soft);font-weight:500}
 .sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:26px}
 .sheet{margin:0;width:100%;max-width:640px}
@@ -67,6 +68,10 @@ footer{background:var(--deep);color:#fff;padding-block:18px;font-size:14px}
 <button class="dark" id="save" type="button">下載 Word</button></div>
 <input id="files" type="file" accept="image/*" multiple hidden></div></header>
 <main><div class="in">
+<section id="case" aria-label="案子"><div class="row"><label class="f">目前的案子<select id="cases"></select></label>
+<label class="f">案子名稱<input id="cname" maxlength="60" autocomplete="off"></label>
+<button class="quiet" id="cnew" type="button">新增案子</button><button class="quiet" id="cout" type="button">存成檔案</button><button class="quiet" id="cin" type="button">開啟檔案</button><button class="quiet" id="cdel" type="button">刪除案子</button></div>
+<p class="tip" id="saved">正在讀取</p><input id="cfile" type="file" hidden></section>
 <div class="row tools"><label class="f">新增系統<input id="newsys" list="names" maxlength="30" placeholder="例如：排煙設備" autocomplete="off"></label>
 <button class="quiet" id="addsys" type="button">新增</button>
 <button class="quiet" id="clear" type="button">清除全部照片</button>
@@ -74,7 +79,7 @@ footer{background:var(--deep);color:#fff;padding-block:18px;font-size:14px}
 <label class="chk"><input id="split" type="checkbox" checked>Word 中每個系統從新的一頁開始</label></div>
 <p class="tip">拖曳照片可放到任何一格，也可以先點照片、再點要放的格子。格子裡已有照片時，兩張會對調。手機請按住照片再拖。</p>
 <div id="msg" role="status"></div><div id="sheets"></div></div></main>
-<footer><div class="in">照片和說明會暫存在這台裝置的瀏覽器，重新開啟仍會保留。使用共用電腦時，完成後請按「清除全部照片」。<br>自動分類可能會認錯，下載前請逐張確認。你把照片移到正確的系統，或下載 Word 之後，網站會記住這些照片的特徵，下次分類更準；紀錄只存在這台裝置。</div></footer>
+<footer><div class="in">每個案子會自動儲存在這台裝置的瀏覽器，改天用同一個瀏覽器打開就能接著做。清除瀏覽資料會一併刪掉案子，有些瀏覽器（例如 Safari）太久沒打開也會清掉，所以重要的案子請按「存成檔案」備份；換電腦或交給別人時，也是用這個檔案開啟。使用共用電腦時，完成後請按「刪除案子」。<br>自動分類可能會認錯，下載前請逐張確認。你把照片移到正確的系統，或下載 Word 之後，網站會記住這些照片的特徵，下次分類更準；紀錄只存在這台裝置。</div></footer>
 <div id="hold" role="status" hidden><span>已選取照片，請點要放的格子</span><button type="button" id="drop">取消</button></div>
 <datalist id="names"></datalist>
 <script>
@@ -86,12 +91,44 @@ let uid=1;const mk=name=>({id:uid++,name,items:[]});
 let sys=DEF.map(mk),learn=[],db=null,busy=false,held=null;
 const urls=new Map(),url=it=>{let u=urls.get(it.blob);if(!u)urls.set(it.blob,u=URL.createObjectURL(it.blob));return u};
 
-// 暫存於瀏覽器
-const store=mode=>db.transaction('d',mode).objectStore('d');
-let timer;const keep=()=>{clearTimeout(timer);timer=setTimeout(write,250)};
-const write=()=>{if(db)try{store('readwrite').put({sys,learn,split:$('split').checked,fname:$('fname').value},'draft')}catch(e){}};
-addEventListener('pagehide',write);
-const open=()=>new Promise(r=>{try{const q=indexedDB.open('equipment-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onerror=()=>r();q.onsuccess=()=>{db=q.result;const g=store('readonly').get('draft');g.onerror=()=>r();g.onsuccess=()=>r(g.result)}}catch(e){r()}});
+// 案子存在瀏覽器：case:<id> 是內容，p:<id>:<照片> 是照片，learn 是學習紀錄
+const UN='未命名案子',rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+let cur={id:rid(),name:UN},dirty=false,stored=new Set,unlock=null,timer;
+const pids=new WeakMap,pid=b=>{let p=pids.get(b);if(!p)pids.set(b,p=rid());return p};
+const tx=(mode,fn)=>new Promise((r,x)=>{const t=db.transaction('d',mode),q=fn(t.objectStore('d'));t.oncomplete=()=>r(q?.result);t.onerror=t.onabort=()=>x(t.error)});
+const span=p=>IDBKeyRange.bound(p,p+'\uffff');
+const hm=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const mark=(t,bad)=>{$('saved').textContent=t;$('saved').className=bad?'tip bad':'tip'};
+const keep=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(write,400)};
+const record=()=>({id:cur.id,name:cur.name,updated:Date.now(),n:all().length,split:$('split').checked,fname:$('fname').value,sys:sys.map(g=>({name:g.name,items:g.items.map(i=>i&&{name:i.name,cap:i.cap,k:i.k,w:i.w,h:i.h,auto:!!i.auto,vec:i.vec||null,p:pid(i.blob)})}))});
+async function write(){
+  clearTimeout(timer);if(!dirty)return true;dirty=false;
+  if(!db){mark('這個瀏覽器無法自動儲存，離開前請按「存成檔案」。',true);return false}
+  const rec=record(),fresh=all().map(i=>i.blob).filter(b=>!stored.has(pid(b))),L=learn;
+  try{await tx('readwrite',o=>{for(const b of fresh)o.put(b,`p:${rec.id}:${pid(b)}`);o.put(rec,'case:'+rec.id);o.put(rec.id,'current');o.put(L,'learn')});
+    if(cur.id===rec.id){fresh.forEach(b=>stored.add(pid(b)));mark(`已自動儲存，${hm(rec.updated)}`);const o=[...$('cases').options].find(o=>o.value===rec.id);if(o)o.text=label(rec)}return true}
+  catch(e){if(cur.id===rec.id)dirty=true;mark('沒有存成功，可能是瀏覽器空間不足。請按「存成檔案」保留進度。',true);return false}
+}
+addEventListener('pagehide',write);document.addEventListener('visibilitychange',()=>document.hidden&&write());
+const openDb=()=>new Promise(r=>{try{const q=indexedDB.open('equipment-photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onerror=()=>r();q.onsuccess=()=>{db=q.result;r()}}catch(e){r()}});
+const listCases=async()=>db?(await tx('readonly',o=>o.getAll(span('case:')))).filter(c=>!c.deleted).sort((a,b)=>b.updated-a.updated):[];
+const label=c=>`${c.name}（${+c.n||0} 張${c.updated?'，'+hm(c.updated):''}）`;
+async function showCases(){let L=[];try{L=await listCases()}catch(e){}if(!L.some(c=>c.id===cur.id))L.unshift({id:cur.id,name:cur.name,n:all().length});
+  $('cases').innerHTML=L.map(c=>`<option value="${esc(c.id)}">${esc(label(c.id===cur.id?{...c,name:cur.name,n:all().length}:c))}</option>`).join('');$('cases').value=cur.id;if(document.activeElement!==$('cname'))$('cname').value=cur.name}
+// 同一個案子一次只在一個分頁開啟，避免互相蓋掉
+const lock=async id=>{if(!navigator.locks)return()=>{};for(let n=0;n<4;n++){const f=await new Promise(r=>navigator.locks.request('case-'+id,{ifAvailable:true},l=>l?new Promise(done=>r(done)):r(null)).catch(()=>r(()=>{})));if(f)return f;await new Promise(r=>setTimeout(r,250))}return null};
+function use(c,free){unlock?.();unlock=free;urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();cur={id:c.id,name:c.name||UN};sys=c.sys.map(g=>({...mk(String(g.name)),items:g.items}));$('split').checked=c.split!==false;$('fname').value=c.fname||'設備照片';$('to').value='auto';$('cname').value=cur.name;draw();status()}
+async function openCase(id){ // 成功回傳 true；已在別的分頁開啟回傳 false
+  const free=await lock(id);if(!free)return false;
+  try{const c=await tx('readonly',o=>o.get('case:'+id)),r=span(`p:${id}:`),keys=await tx('readonly',o=>o.getAllKeys(r)),blobs=await tx('readonly',o=>o.getAll(r));if(!c)throw 0;
+    const by=new Map(keys.map((k,i)=>[k.slice(id.length+3),blobs[i]])),live=new Set;
+    for(const g of c.sys)g.items=g.items.map(i=>{if(!i)return null;const b=by.get(i.p);if(!b)return null;live.add(i.p);pids.set(b,i.p);const{p,...it}=i;return{...it,blob:b}});
+    const dead=keys.filter(k=>!live.has(k.slice(id.length+3)));if(dead.length)tx('readwrite',o=>{dead.forEach(k=>o.delete(k))}).catch(()=>{});
+    stored=live;dirty=false;use(c,free);mark(`已自動儲存，${hm(c.updated)}`);tx('readwrite',o=>{o.put(id,'current')}).catch(()=>{});return true}
+  catch(e){free();throw e}
+}
+async function newCase(c){const blank=!all().length&&cur.name===UN&&cur.id,id=rid(),free=await lock(id);stored=new Set;use({id,name:UN,sys:DEF.map(name=>({name,items:[]})),...c},free||(()=>{}));keep();await write();if(blank&&db)await wipe(blank);await showCases()}
+const wipe=id=>tx('readwrite',o=>{o.delete('case:'+id);o.delete(span(`p:${id}:`))}).catch(()=>{});
 
 const say=(t,act,fn)=>{$('msg').textContent=t;if(act){const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=act;b.onclick=fn;$('msg').append(b)}};
 // 刪除照片後 items 裡留下 null，代表保留的空格
@@ -166,7 +203,7 @@ const remember=(it,name)=>{learn=learn.filter(l=>l.k!==it.k);if(!it.vec||!name.t
 const unsorted=()=>{let g=sys.find(g=>g.name.trim()===NONE);if(!g)sys.unshift(g=mk(NONE));return g};
 const breathe=()=>new Promise(r=>setTimeout(r,20));
 async function add(list,G,slot){
-  if(busy)return;busy=true;const auto=!G&&$('to').value==='auto',bad=[],fs=[...list];let n=0,ok=0,un=0,fail=false;
+  if(busy)return;busy=true;navigator.storage?.persist?.().catch(()=>{});const auto=!G&&$('to').value==='auto',bad=[],fs=[...list];let n=0,ok=0,un=0,fail=false;
   if(!auto&&!G)G=sys.find(g=>g.id==$('to').value)||unsorted();
   if(auto)try{await startAI()}catch(e){fail=true}
   for(const f of fs){say(`正在處理第 ${++n} 張，共 ${fs.length} 張`);await breathe();let it;
@@ -226,15 +263,54 @@ function zip(files){ // 不壓縮的 ZIP；照片本身已是 JPEG
 }
 // claude.ai 上用平台的下載功能；其他地方用一般下載
 const dl=hosted?window.claude.use('downloads'):null;
+async function give(filename,data,done){
+  if(hosted){const d=await dl;if(!d)return say('這個檢視方式不能下載檔案。請改用 https://wang720715.github.io/fire-photo/');await d.save({filename,data})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+  say(done);
+}
+const safe=(n,d)=>n.replace(/[\\/:*?"<>|]/g,'').trim()||d,oops=e=>say(e?.code==='declined'?'已取消下載。':'下載沒有成功，請再按一次。');
 $('save').onclick=async()=>{
   if(busy)return;busy=true;$('save').disabled=true;say('正在產生 Word 檔');sys.forEach(g=>g.items.forEach(i=>i&&remember(i,g.name)));keep();
-  const filename=($('fname').value.replace(/[\\/:*?"<>|]/g,'').trim()||'設備照片')+'.docx';
-  try{const data=await docx($('split').checked?sys.map(g=>g.items.slice(0,used(g.items))):[(L=>L.slice(0,used(L)))(sys.flatMap(g=>g.items))]);
-    if(hosted){const d=await dl;if(!d)say('這個檢視方式不能下載檔案。請改用網頁檔版本，或用自己的瀏覽器登入 claude.ai 後開啟。');else{await d.save({filename,data});say(`已儲存 ${filename}`)}}
-    else{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);say(`已下載 ${filename}`)}
-  }catch(e){say(e?.code==='declined'?'已取消下載。':'下載沒有成功，請再按一次。')}
+  const filename=safe($('fname').value,'設備照片')+'.docx';
+  try{await give(filename,await docx($('split').checked?sys.map(g=>g.items.slice(0,used(g.items))):[(L=>L.slice(0,used(L)))(sys.flatMap(g=>g.items))]),`已下載 ${filename}`)}catch(e){oops(e)}
   busy=false;$('save').disabled=false;
 };
+// 案子檔案：ZIP 內含 case.json 和照片
+const b64=v=>{let t='';for(const x of new Uint8Array(v.buffer,v.byteOffset,v.byteLength))t+=String.fromCharCode(x);return btoa(t)},unb64=t=>new Float32Array(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer);
+async function exportCase(){
+  if(busy)return;busy=true;say('正在存成檔案');const filename=safe(cur.name,'案子')+(hosted?'.zip':'.fire');
+  try{const files=[],rec=record();let n=0;rec.sys.forEach((g,a)=>g.items.forEach((i,b)=>{if(!i)return;i.p=`photos/${++n}.jpg`;if(i.vec)i.vec=b64(i.vec);files.push([i.p,sys[a].items[b].blob])}));
+    delete rec.id;rec.format='fire-photo-case';rec.version=1;for(const x of files)x[1]=new Uint8Array(await x[1].arrayBuffer());
+    await give(filename,new Blob([zip([['case.json',JSON.stringify(rec)],...files])],{type:'application/octet-stream'}),`已把案子存成 ${filename}。改天或換電腦時，按「開啟檔案」選它就能接著做。`)}catch(e){oops(e)}
+  busy=false;
+}
+const unzip=buf=>{const v=new DataView(buf),out=new Map;let e=buf.byteLength-22;if(e<0||v.getUint32(e,true)!==0x06054b50)throw 0;let p=v.getUint32(e+16,true);
+  for(let n=v.getUint16(e+10,true);n--;){if(v.getUint32(p,true)!==0x02014b50||v.getUint16(p+10,true))throw 0;const len=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),at=v.getUint32(p+42,true),name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl)),st=at+30+v.getUint16(at+26,true)+v.getUint16(at+28,true);out.set(name,new Uint8Array(buf,st,len));p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true)}return out};
+async function importCase(file){
+  if(busy)return;busy=true;say('正在開啟檔案');
+  try{const z=unzip(await file.arrayBuffer()),c=JSON.parse(new TextDecoder().decode(z.get('case.json')));if(c.format!=='fire-photo-case')throw 0;const str=(x,n)=>String(x??'').slice(0,n);
+    const sys2=c.sys.map(g=>({name:str(g.name,30),items:g.items.map(i=>{if(!i)return null;const d=z.get(i.p),w=+i.w,h=+i.h;if(!d||!(w>0&&h>0))throw 0;let vec=null;try{vec=i.vec?unb64(i.vec):null;if(vec?.length!==512)vec=null}catch(e){}return{name:str(i.name,200),cap:str(i.cap,50),k:rid(),w,h,auto:!!i.auto,vec,blob:new Blob([d],{type:'image/jpeg'})}})}));
+    await write();const names=new Set((await listCases()).map(x=>x.name)),base=str(c.name,50)||UN;let name=base;for(let n=2;names.has(name);n++)name=`${base} (${n})`;
+    await newCase({name,sys:sys2,split:c.split!==false,fname:str(c.fname,60)});say(`已開啟「${name}」，共 ${all().length} 張照片。`)}
+  catch(e){say('無法開啟這個檔案。請選擇用「存成檔案」產生的案子檔。')}
+  busy=false;
+}
+const isCase=f=>/\.(fire|zip)$/i.test(f.name);
+$('cout').onclick=exportCase;$('cin').onclick=()=>$('cfile').click();$('cfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importCase(f)};
+const wordName=n=>n===UN?'設備照片':`${n}-設備照片`.slice(0,60);
+$('cname').oninput=e=>{const n=e.target.value.trim()||UN;if([wordName(cur.name),'設備照片',''].includes($('fname').value))$('fname').value=wordName(n);cur.name=n;keep()};
+$('cname').onchange=async()=>{await write();showCases()};
+$('cases').onfocus=()=>{if(!busy)write().then(showCases)};
+$('cases').onchange=async e=>{const id=e.target.value;if(busy||id===cur.id)return showCases();busy=true;
+  if(!await write()){busy=false;showCases();return say('目前的案子還沒存成功，請先按「存成檔案」再換案子。')}
+  try{if(!await openCase(id))say('這個案子已經在另一個分頁開啟，請到那個分頁繼續。')}catch(x){say('無法開啟這個案子。')}busy=false;showCases()};
+$('cnew').onclick=async()=>{if(busy)return;busy=true;const ok=await write();if(ok){const names=sys.map(g=>g.name).filter(n=>n.trim()!==NONE);await newCase({sys:(names.length?names:DEF).map(name=>({name,items:[]}))});say('已新增案子，請輸入案子名稱。原本的案子已存好，可以從「目前的案子」切換回去。');$('cname').focus();$('cname').select()}else say('目前的案子還沒存成功，請先按「存成檔案」。');busy=false};
+$('cdel').onclick=async()=>{if(busy||!db)return;busy=true;const id=cur.id,name=cur.name;dirty=true;
+  if(!await write()){busy=false;return}
+  const flag=async d=>{const c=await tx('readonly',o=>o.get('case:'+id));c.deleted=d;await tx('readwrite',o=>{o.put(c,'case:'+id)})};
+  try{await flag(true);let ok=false;for(const c of await listCases())if(ok=await openCase(c.id))break;if(!ok)await newCase();await showCases();
+    const gone=setTimeout(()=>{wipe(id);if($('msg').textContent.startsWith(`已刪除「${name}」`))status()},60000);say(`已刪除「${name}」。`,'復原',async()=>{clearTimeout(gone);if(busy)return;busy=true;try{await write();await flag(false);await openCase(id)}catch(e){}busy=false;showCases()})}catch(e){say('刪除沒有成功，請再試一次。')}
+  busy=false};
 let into=null,spot=null;const choose=(g,i)=>{into=g;spot=i??null;$('files').click()};
 $('pick').onclick=()=>choose(null);
 $('files').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)add(f,into,spot)};
@@ -296,8 +372,21 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){release(false);hold(null)}})
 addEventListener('dragover',e=>{e.preventDefault();unmark();const t=e.target.closest?.('.pic,.sys');if(t)t.classList.add('over');else document.body.classList.add('drop')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget){document.body.classList.remove('drop');unmark()}});
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');unmark();const q=e.target.closest?.('.sys'),s=e.target.closest?.('.pic')?.dataset.s;
+  if(e.dataTransfer.files.length===1&&isCase(e.dataTransfer.files[0]))return importCase(e.dataTransfer.files[0]);
   if(e.dataTransfer.files.length)add(e.dataTransfer.files,q?sys[+q.dataset.g]:null,s==null?null:+s)});
 draw();status();
-open().then(d=>{if(d?.sys&&!all().length){sys=d.sys;learn=d.learn||[];all().forEach(i=>i.k=i.k||Math.random().toString(36).slice(2));uid=Math.max(0,...sys.map(g=>g.id))+1;$('split').checked=d.split!==false;if(d.fname)$('fname').value=d.fname;draw();status()}});
+busy=true;mark('正在讀取案子');
+(async()=>{
+  await openDb();if(!db){mark('這個瀏覽器無法自動儲存，離開前請按「存成檔案」。',true);return}
+  let old,want;[old,want]=[await tx('readonly',o=>o.get('draft')),await tx('readonly',o=>o.get('current'))];learn=await tx('readonly',o=>o.get('learn'))||old?.learn||[];
+  for(const c of await tx('readonly',o=>o.getAll(span('case:'))))if(c.deleted)await wipe(c.id);
+  if(old?.sys){ // 舊版只有一份暫存，轉成案子
+    old.sys.forEach(g=>g.items.forEach(i=>{if(i)i.k=i.k||rid()}));
+    if(old.sys.some(g=>g.items.some(Boolean))){await newCase({sys:old.sys,split:old.split,fname:old.fname});if(!dirty)await tx('readwrite',o=>{o.delete('draft')});return}
+    await tx('readwrite',o=>{o.delete('draft')})}
+  const L=await listCases();L.sort((a,b)=>(b.id===want)-(a.id===want));
+  for(const c of L)if(await openCase(c.id).catch(()=>false))return;
+  await newCase();
+})().catch(()=>mark('讀取案子時發生問題，請重新整理。',true)).then(()=>{busy=false;showCases()});
 }
 </script></body></html>
