@@ -159,13 +159,19 @@ summary::-webkit-details-marker { display: none; }
 .sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--space-lg); padding: var(--space-lg); border-radius: var(--radius-card); background: linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px, var(--color-paper-2); }
 .sheets:empty { display: none; }
 .sheet { margin: 0; width: 100%; max-width: 620px; }
-.sheet figcaption { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-2xs); font-variant-numeric: tabular-nums; }
+.sheet figcaption { display: flex; gap: var(--space-2xs); margin-bottom: var(--space-xs); font-variant-numeric: tabular-nums; }
+.sheet figcaption .icon { flex: none; }
+.grip { flex: 1; justify-content: flex-start; padding-inline: var(--space-xs); font-size: var(--text-sm); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.sheet.held { opacity: 0.45; }
+.sheet.over .paper { outline: 4px solid var(--color-hold); outline-offset: 3px; }
+.morepage { width: 100%; min-height: 48px; margin-top: var(--space-xs); border-style: dashed; }
+#pageghost { position: fixed; z-index: 50; pointer-events: none; opacity: 0.92; transform-origin: 0 0; transform: scale(0.3) translate(-30%, 40px); }
 .paper { position: relative; background: var(--color-sheet); border-radius: var(--radius-sheet); box-shadow: 0 0 0 3px var(--color-edge), 6px 6px 0 3px var(--shade); padding: 3.5% 3% 4% 11%; }
 .paper::before { content: ""; position: absolute; left: 7.5%; top: 0; bottom: 0; border-left: 1px dashed var(--color-ink); }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--color-ink); }
 .slot { border: 1px solid var(--color-ink); display: grid; grid-template-rows: auto auto 44px; }
 .pic { position: relative; aspect-ratio: 5121 / 7268; display: grid; place-items: center; overflow: hidden; }
-.pic img { width: 93%; height: 95%; object-fit: contain; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pic.held { outline: 4px solid var(--color-hold); outline-offset: -4px; }
 .pic.held img { opacity: 0.5; }
 .pic.over, .pic.over .add { background: var(--color-accent-soft); }
@@ -246,7 +252,7 @@ footer p { font-size: var(--text-sm); color: var(--color-ink-2); }
 <label class="chk"><input id="split" type="checkbox" checked>Word 中每個系統從新的一頁開始</label>
 <div class="row"><button id="clear" type="button">清除全部照片</button><button id="forget" type="button">清除學習紀錄</button></div></div></details>
 </aside>
-<div id="desk"><p class="lead" id="lead">拖曳照片可放到任何一格，也可以先點照片、再點要放的格子。格子裡已有照片時，兩張會對調。手機請按住照片再拖。</p>
+<div id="desk"><p class="lead" id="lead">拖曳照片可放到任何一格，也可以先點照片、再點要放的格子。格子裡已有照片時，兩張會對調。手機請按住照片再拖。拖曳頁面上方的頁碼，可以移動整張頁面。照片會拉滿整格，橫式照片會變形。</p>
 <div id="sheets"></div>
 <div class="addrow"><label class="f">新增系統<input id="newsys" list="names" maxlength="30" placeholder="例如：排煙設備" autocomplete="off"></label><button id="addsys" type="button">新增</button></div></div>
 </main>
@@ -262,12 +268,13 @@ footer p { font-size: var(--text-sm); color: var(--color-ink-2); }
 const $=i=>document.getElementById(i),hosted=!!window.claude?.use,PER=4;
 $('names').innerHTML=['滅火器','室內消防栓','自動撒水設備','泡沫滅火設備','火警受信總機','火警探測器','手動報警設備','緊急廣播設備','出口標示燈','避難方向指示燈','緊急照明設備','避難器具','連結送水管','排煙設備','緊急電源插座','消防幫浦'].map(n=>`<option value="${n}">`).join('');
 const DEF=['火警自動警報設備','自動撒水設備','室內消防栓設備','滅火器','標示及緊急照明設備'];
-let uid=1;const mk=name=>({id:uid++,name,items:[]});
+let uid=1;const mk=name=>({id:uid++,name,items:[],pages:0});
 let sys=DEF.map(mk),learn=[],db=null,busy=false,held=null;
 const urls=new Map(),url=it=>{let u=urls.get(it.blob);if(!u)urls.set(it.blob,u=URL.createObjectURL(it.blob));return u};
 
 // 案子存在瀏覽器：case:<id> 是內容，p:<id>:<照片> 是照片，learn 是學習紀錄
 const UN='未命名案子',rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const pageNo=n=>Math.max(0,Math.min(500,Math.floor(+n)||0));
 let cur={id:rid(),name:UN},dirty=false,stored=new Set,unlock=null,timer;
 const pids=new WeakMap,pid=b=>{let p=pids.get(b);if(!p)pids.set(b,p=rid());return p};
 const tx=(mode,fn)=>new Promise((r,x)=>{const t=db.transaction('d',mode),q=fn(t.objectStore('d'));t.oncomplete=()=>r(q?.result);t.onerror=t.onabort=()=>x(t.error)});
@@ -275,7 +282,7 @@ const span=p=>IDBKeyRange.bound(p,p+'\uffff');
 const hm=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 const mark=(t,bad)=>{$('saved').textContent=t;$('saved').className=bad?'bad':''};
 const keep=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(write,400)};
-const record=()=>({id:cur.id,name:cur.name,updated:Date.now(),n:all().length,split:$('split').checked,fname:$('fname').value,sys:sys.map(g=>({name:g.name,items:g.items.map(i=>i&&{name:i.name,cap:i.cap,k:i.k,w:i.w,h:i.h,auto:!!i.auto,vec:i.vec||null,p:pid(i.blob)})}))});
+const record=()=>({id:cur.id,name:cur.name,updated:Date.now(),n:all().length,split:$('split').checked,fname:$('fname').value,sys:sys.map(g=>({name:g.name,pages:g.pages,items:g.items.map(i=>i&&{name:i.name,cap:i.cap,k:i.k,w:i.w,h:i.h,auto:!!i.auto,vec:i.vec||null,p:pid(i.blob)})}))});
 async function write(){
   clearTimeout(timer);if(!dirty)return true;dirty=false;
   if(!db){mark('這個瀏覽器無法自動儲存，離開前請按「儲存進度檔」。',true);return false}
@@ -292,7 +299,7 @@ async function showCases(){let L=[];try{L=await listCases()}catch(e){}if(!L.some
   $('cases').innerHTML=L.map(c=>`<option value="${esc(c.id)}">${esc(label(c.id===cur.id?{...c,name:cur.name,n:all().length}:c))}</option>`).join('');$('cases').value=cur.id;if(document.activeElement!==$('cname'))$('cname').value=cur.name}
 // 同一個案子一次只在一個分頁開啟，避免互相蓋掉
 const lock=async id=>{if(!navigator.locks)return()=>{};for(let n=0;n<4;n++){const f=await new Promise(r=>navigator.locks.request('case-'+id,{ifAvailable:true},l=>l?new Promise(done=>r(done)):r(null)).catch(()=>r(()=>{})));if(f)return f;await new Promise(r=>setTimeout(r,250))}return null};
-function use(c,free){unlock?.();unlock=free;urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();cur={id:c.id,name:c.name||UN};sys=c.sys.map(g=>({...mk(String(g.name)),items:g.items}));$('split').checked=c.split!==false;$('fname').value=c.fname||'設備照片';$('to').value='auto';$('cname').value=cur.name;draw();status()}
+function use(c,free){unlock?.();unlock=free;urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();cur={id:c.id,name:c.name||UN};sys=c.sys.map(g=>({...mk(String(g.name)),items:g.items,pages:pageNo(g.pages)}));$('split').checked=c.split!==false;$('fname').value=c.fname||'設備照片';$('to').value='auto';$('cname').value=cur.name;draw();status()}
 async function openCase(id){ // 成功回傳 true；已在別的分頁開啟回傳 false
   const free=await lock(id);if(!free)return false;
   try{const c=await tx('readonly',o=>o.get('case:'+id)),r=span(`p:${id}:`),keys=await tx('readonly',o=>o.getAllKeys(r)),blobs=await tx('readonly',o=>o.getAll(r));if(!c)throw 0;
@@ -313,27 +320,36 @@ const say=(t,act,fn)=>{quietly();const m=document.createElement('span');m.textCo
 // 刪除照片後 items 裡留下 null，代表保留的空格
 const all=()=>sys.flatMap(g=>g.items).filter(Boolean),pagesOf=n=>Math.ceil(n/PER);
 const used=L=>{let n=L.length;while(n&&!L[n-1])n--;return n};
-const shown=L=>$('split').checked?used(L):L.length;
+const tail=L=>$('split').checked?used(L):L.length;
+// pages 是使用者排過頁面後要保留的頁數，空白頁也算在內；沒排過是 0
+const shown=G=>Math.max(tail(G.items),G.pages*PER);
+const cells=(G,n=shown(G))=>Array.from({length:n},(_,i)=>G.items[i]??null);
+const sheetsOf=G=>{const L=cells(G,pagesOf(shown(G))*PER);return Array.from({length:L.length/PER},(_,p)=>L.slice(p*PER,p*PER+PER))};
+const setSheets=(G,a)=>{G.items=a.flat();G.pages=a.length};
+// Word 的內容：分頁時一個系統一組；連續排列時，排過頁面的系統仍從新的一頁開始
+const groups=()=>{if($('split').checked)return sys.map(G=>cells(G));let L=[],end=0;const fit=()=>{while(L.length%PER)L.push(null)};
+  for(const G of sys)if(G.pages){fit();L.push(...cells(G));fit();end=L.length}else L.push(...G.items);return[L.slice(0,Math.max(end,used(L)))]};
 const put=(L,it)=>{L[used(L)]=it};
-const count=()=>$('split').checked?sys.reduce((n,g)=>n+pagesOf(used(g.items)),0):pagesOf(used(sys.flatMap(g=>g.items)));
+const count=()=>groups().reduce((n,L)=>n+pagesOf(L.length),0);
 const status=()=>{const a=all(),e=a.filter(i=>!i.cap.trim()).length;quietly();$('sum').textContent=a.length?`共 ${a.length} 張照片，Word 有 ${count()} 頁。${e?`還有 ${e} 張沒有說明。`:'說明都填好了。'}`:'還沒有照片。把照片拖到系統裡，或點「加入照片」。'};
 const change=(text,fn)=>{const old=sys.map(g=>({...g,items:g.items.map(i=>i&&{...i})})),ol=[...learn];fn();draw();keep();status();say(text,'復原',()=>{sys=old;learn=ol;draw();keep();status()})};
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 
-const ico={l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',t:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',m:'<path d="M3 7h6l2 2h10v10H3zM10 14h6M13 11l3 3-3 3"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>'};
+const ico={l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',t:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',m:'<path d="M3 7h6l2 2h10v10H3zM10 14h6M13 11l3 3-3 3"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',grip:'<path d="M5 8h14M5 12h14M5 16h14"/>',blank:'<path d="M12 21H5V3h14v9M18 15v6M15 18h6"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
 const op=(k,t,g,i,d)=>`<button type="button" data-op="${k}" data-g="${g}" data-i="${i}" aria-label="第 ${i+1} 張${t}" title="${t}" ${d?'disabled':''}>${svg(k)}</button>`;
+const pop=(k,t,g,p,d)=>`<button type="button" class="icon" data-page="${k}" data-g="${g}" data-p="${p}" aria-label="${t}（本系統第 ${p+1} 頁）" title="${t}" ${d?'disabled':''}>${svg(k)}</button>`;
 function draw(){
   hold(null);let pg=0;const split=$('split').checked;
-  $('sheets').innerHTML=sys.map((G,g)=>{const L=G.items,len=shown(L),n=pagesOf(len),num=L.filter(Boolean).length;let h=`<section class="sys" data-g="${g}"><div class="bar"><input class="nm" id="nm${G.id}" data-n="${g}" maxlength="30" value="${esc(G.name)}" aria-label="系統名稱" autocomplete="off"><span>${num} 張</span>
+  $('sheets').innerHTML=sys.map((G,g)=>{const L=G.items,len=shown(G),end=tail(L),n=pagesOf(len),num=L.filter(Boolean).length;let h=`<section class="sys" data-g="${g}"><div class="bar"><input class="nm" id="nm${G.id}" data-n="${g}" maxlength="30" value="${esc(G.name)}" aria-label="系統名稱" autocomplete="off"><span>${num} 張</span>
 ${num?`<button type="button" class="plus" data-b="add" data-g="${g}">加入照片</button>`:''}<button type="button" class="icon" data-b="up" data-g="${g}" aria-label="把${esc(G.name)}上移" title="上移" ${g?'':'disabled'}>${svg('up')}</button><button type="button" class="icon" data-b="down" data-g="${g}" aria-label="把${esc(G.name)}下移" title="下移" ${g<sys.length-1?'':'disabled'}>${svg('down')}</button><details class="menu"><summary>整理</summary><div>${num?`<button type="button" data-b="fill" data-g="${g}">空白說明填入系統名稱</button><button type="button" data-b="sort" data-g="${g}">依檔名排序</button>${hosted?'':`<button type="button" data-b="auto" data-g="${g}">重新自動分類</button>`}`:''}<button type="button" data-b="del" data-g="${g}">刪除系統</button></div></details></div>`;
     if(!n)h+=`<button type="button" class="empty" data-b="add" data-g="${g}">拖照片到這裡，或點一下加入</button>`;
     h+='<div class="sheets">';
-    for(let p=0;p<n;p++){h+=`<figure class="sheet"><figcaption>${split?`Word 第 ${++pg} 頁`:`第 ${p*PER+1} 到 ${Math.min(len,p*PER+PER)} 格`}</figcaption><div class="paper"><div class="grid">`;
+    for(let p=0;p<n;p++){h+=`<figure class="sheet" data-g="${g}" data-p="${p}"><figcaption><button type="button" class="grip" data-g="${g}" data-p="${p}" title="拖曳可移動整頁">${svg('grip')}${split?`Word 第 ${++pg} 頁`:`第 ${p*PER+1} 到 ${p*PER+PER} 格`}</button>${pop('up','往前移一頁',g,p,!p)}${pop('down','往後移一頁',g,p,p===n-1)}${pop('blank','後面插入空白頁',g,p)}${pop('x','刪除這一頁',g,p)}</figcaption><div class="paper"><div class="grid">`;
       for(let i=p*PER;i<p*PER+PER;i++)h+=L[i]?`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><img draggable="false" data-g="${g}" data-i="${i}" alt="第 ${i+1} 張照片">${L[i].auto?'<span class="tag">自動分類</span>':''}</div><input id="cap${G.id}-${i}" data-c="${i}" data-g="${g}" list="names" maxlength="50" value="${esc(L[i].cap)}" placeholder="填寫說明" aria-label="第 ${i+1} 張說明" autocomplete="off"><div class="ops">${op('l','往前移',g,i,!i)}${op('r','往後移',g,i,i===len-1&&(i+1)%PER===0)}<label title="移到其他系統">${svg('m')}<select data-m="${i}" data-g="${g}" aria-label="第 ${i+1} 張移到其他系統">${sys.map((o,k)=>`<option value="${k}" ${k===g?'selected':''}>${esc(o.name||'未命名系統')}</option>`).join('')}</select></label>${op('t','旋轉',g,i)}${op('x','刪除照片',g,i)}</div></div>`
-        :`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><button type="button" class="add" data-b="add" data-g="${g}" data-i="${i}">加入照片</button></div><input disabled aria-label="空白說明欄"><div class="ops">${i<len?`<button type="button" class="gap" data-op="gap" data-g="${g}" data-i="${i}">移除空格</button>`:''}</div></div>`;
+        :`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><button type="button" class="add" data-b="add" data-g="${g}" data-i="${i}">加入照片</button></div><input disabled aria-label="空白說明欄"><div class="ops">${i<end?`<button type="button" class="gap" data-op="gap" data-g="${g}" data-i="${i}">移除空格</button>`:''}</div></div>`;
       h+='</div></div></figure>'}
-    return h+'</div></section>'}).join('');
+    return h+`</div><button type="button" class="morepage" data-page="add" data-g="${g}">增加空白頁</button></section>`}).join('');
   document.querySelectorAll('img[data-i]').forEach(m=>m.src=url(sys[m.dataset.g].items[m.dataset.i]));
   targets();const any=all().length>0;$('save').textContent=any?'下載 Word':'下載空白表格';$('save').classList.toggle('main',any);$('pick').classList.toggle('main',!any);
 }
@@ -408,14 +424,14 @@ const HEAD='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',NS='http://
 const W=5121,R=[7268,545,7200,567];
 const tiny=(brk,inner='')=>`<w:p><w:pPr>${brk?'<w:pageBreakBefore/>':''}<w:snapToGrid w:val="0"/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>${inner}</w:p>`;
 const dash=p=>`<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="0" distL="114935" distR="114935" simplePos="0" relativeHeight="2" behindDoc="0" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>628650</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="10160" cy="10674350"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${9000+p}" name="裝訂線${p+1}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvCnPr/><wps:spPr><a:xfrm flipV="1"><a:off x="0" y="0"/><a:ext cx="10160" cy="10674350"/></a:xfrm><a:prstGeom prst="straightConnector1"><a:avLst/></a:prstGeom><a:ln w="12600"><a:solidFill><a:srgbClr val="000000"/></a:solidFill><a:prstDash val="dash"/><a:miter lim="800000"/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>`;
-const image=(it,i)=>{const k=Math.min(8.4*360000/it.w,12.2*360000/it.h),x=Math.round(it.w*k),y=Math.round(it.h*k),n=i+1;
+const image=(it,i)=>{const x=(W-30)*635,y=(R[0]-40)*635,n=i+1;
   return`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${x}" cy="${y}"/><wp:docPr id="${n}" name="照片${n}" descr="${xe(it.cap)}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic><a:graphicData uri="${NS}drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${n}" name="照片${n}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${x}" cy="${y}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`};
 // 說明固定一列高：14 級字放不下時縮小，最小 9 級並可折成兩行
 const caption=t=>{const len=[...t].reduce((n,c)=>n+(c.charCodeAt()<256?.55:1),0),pt=Math.max(9,Math.min(14,Math.floor(476/Math.max(len,1))/2)),two=len*pt>240,s=Math.round(pt*2),f='<w:rFonts w:ascii="標楷體" w:eastAsia="標楷體" w:hAnsi="標楷體" w:cs="標楷體"/>';
   return`<w:p><w:pPr><w:snapToGrid w:val="0"/><w:spacing w:line="${two?230:280}" w:lineRule="exact"/><w:jc w:val="center"/><w:rPr>${f}<w:sz w:val="28"/></w:rPr></w:pPr>${t?`<w:r><w:rPr>${f}<w:sz w:val="${s}"/></w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`:''}</w:p>`};
-const cell=(r,c,body)=>{const b=(s,z)=>`<w:${s} w:val="single" w:sz="${z}" w:space="0" w:color="000000"/>`,pic=r%2===0;return`<w:tc><w:tcPr><w:tcW w:w="${W}" w:type="dxa"/><w:tcBorders>${b('top',pic?12:4)}${b('left',c?4:12)}${b('bottom',pic?4:12)}${b('right',c?12:4)}</w:tcBorders><w:vAlign w:val="center"/></w:tcPr>${body}</w:tc>`};
+const cell=(r,c,body)=>{const b=(s,z)=>`<w:${s} w:val="single" w:sz="${z}" w:space="0" w:color="000000"/>`,pic=r%2===0;return`<w:tc><w:tcPr><w:tcW w:w="${W}" w:type="dxa"/><w:tcBorders>${b('top',pic?12:4)}${b('left',c?4:12)}${b('bottom',pic?4:12)}${b('right',c?12:4)}</w:tcBorders>${pic?'<w:tcMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>':''}<w:vAlign w:val="center"/></w:tcPr>${body}</w:tc>`};
 const page=(list,p,n0)=>{let t=tiny(p>0,dash(p))+`<w:tbl><w:tblPr><w:tblW w:w="${W*2}" w:type="dxa"/><w:tblInd w:w="-405" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${W}"/><w:gridCol w:w="${W}"/></w:tblGrid>`;
-  R.forEach((h,r)=>{t+=`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${h}" w:hRule="exact"/></w:trPr>`;for(let c=0;c<2;c++){const i=(r>>1)*2+c,it=list[i];t+=cell(r,c,r%2?caption(it?it.cap.trim():''):`<w:p><w:pPr><w:snapToGrid w:val="0"/><w:jc w:val="center"/></w:pPr>${it?image(it,n0+i):''}</w:p>`)}t+='</w:tr>'});return t+'</w:tbl>'};
+  R.forEach((h,r)=>{t+=`<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="${h}" w:hRule="exact"/></w:trPr>`;for(let c=0;c<2;c++){const i=(r>>1)*2+c,it=list[i];t+=cell(r,c,r%2?caption(it?it.cap.trim():''):`<w:p><w:pPr><w:snapToGrid w:val="0"/><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr>${it?image(it,n0+i):''}</w:p>`)}t+='</w:tr>'});return t+'</w:tbl>'};
 async function docx(groups){
   const list=groups.flat(),pages=[];for(const g of groups)for(let i=0;i<g.length;i+=PER)pages.push(g.slice(i,i+PER));if(!pages.length)pages.push([]);
   const R1=NS+'officeDocument/2006/relationships';let body='',n0=0;pages.forEach((l,p)=>{body+=page(l,p,n0);n0+=l.length});
@@ -451,7 +467,7 @@ const safe=(n,d)=>n.replace(/[\\/:*?"<>|]/g,'').trim()||d,oops=e=>say(e?.code===
 $('save').onclick=async()=>{
   if(busy)return;busy=true;$('save').disabled=true;say('正在產生 Word 檔');sys.forEach(g=>g.items.forEach(i=>i&&remember(i,g.name)));keep();
   const filename=safe($('fname').value,'設備照片')+'.docx';
-  try{await give(filename,await docx($('split').checked?sys.map(g=>g.items.slice(0,used(g.items))):[(L=>L.slice(0,used(L)))(sys.flatMap(g=>g.items))]),`已下載 ${filename}。網頁上的內容也已自動儲存，之後可以繼續修改。`)}catch(e){oops(e)}
+  try{await give(filename,await docx(groups()),`已下載 ${filename}。網頁上的內容也已自動儲存，之後可以繼續修改。`)}catch(e){oops(e)}
   busy=false;$('save').disabled=false;
 };
 // 案子檔案：ZIP 內含 case.json 和照片
@@ -475,7 +491,7 @@ async function importCase(file){
   if(isWord(file))return wrongWord();
   if(busy)return;busy=true;say('正在開啟檔案');
   try{const z=unzip(await file.arrayBuffer()),c=JSON.parse(new TextDecoder().decode(z.get('case.json')));if(c.format!=='fire-photo-case')throw 0;const str=(x,n)=>String(x??'').slice(0,n);
-    const sys2=c.sys.map(g=>({name:str(g.name,30),items:g.items.map(i=>{if(!i)return null;const d=z.get(i.p),w=+i.w,h=+i.h;if(!d||!(w>0&&h>0))throw 0;let vec=null;try{vec=i.vec?unb64(i.vec):null;if(vec?.length!==512)vec=null}catch(e){}return{name:str(i.name,200),cap:str(i.cap,50),k:rid(),w,h,auto:!!i.auto,vec,blob:new Blob([d],{type:'image/jpeg'})}})}));
+    const sys2=c.sys.map(g=>({name:str(g.name,30),pages:pageNo(g.pages),items:g.items.map(i=>{if(!i)return null;const d=z.get(i.p),w=+i.w,h=+i.h;if(!d||!(w>0&&h>0))throw 0;let vec=null;try{vec=i.vec?unb64(i.vec):null;if(vec?.length!==512)vec=null}catch(e){}return{name:str(i.name,200),cap:str(i.cap,50),k:rid(),w,h,auto:!!i.auto,vec,blob:new Blob([d],{type:'image/jpeg'})}})}));
     await write();const names=new Set((await listCases()).map(x=>x.name)),base=str(c.name,50)||UN;let name=base;for(let n=2;names.has(name);n++)name=`${base} (${n})`;
     await newCase({name,sys:sys2,split:c.split!==false,fname:str(c.fname,60)});shut();resumed(name===base?'':'這台裝置已有同名的案子，所以另外開一份。')}
   catch(e){say('無法開啟這個檔案。請選擇按「儲存進度檔」下載的檔案，檔名結尾是 .fire。')}
@@ -507,12 +523,22 @@ $('fname').oninput=keep;
 $('split').onchange=()=>{draw();keep();status()};
 $('addsys').onclick=()=>{const v=$('newsys').value.trim();if(!v)return say('請先輸入系統名稱。');if(busy)return;const g=mk(v);change(`已新增「${v}」。`,()=>sys.push(g));$('newsys').value='';$('to').value=g.id};
 $('newsys').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('addsys').click()};
-$('clear').onclick=()=>!busy&&all().length&&change('已清除全部照片。',()=>sys.forEach(g=>g.items=[]));
+$('clear').onclick=()=>!busy&&count()&&change('已清除全部照片。',()=>sys.forEach(g=>{g.items=[];g.pages=0}));
 let named=null;$('sheets').addEventListener('focusin',e=>{if(e.target.dataset.n!=null)named=e.target.value});
 $('forget').onclick=()=>{const n=learn.length;if(!n)return say('目前沒有學習紀錄。');change(`已清除 ${n} 筆學習紀錄。`,()=>learn=[])};
 $('sheets').oninput=e=>{const d=e.target.dataset;if(d.c!=null){sys[d.g].items[d.c].cap=e.target.value;keep();status()}else if(d.n!=null){sys[d.n].name=e.target.value;keep();targets()}};
 $('sheets').onchange=e=>{const d=e.target.dataset;if(d.n!=null){const nw=e.target.value;if(named!=null&&named!==nw&&!sys.some(g=>g.name===named))learn.forEach(l=>{if(l.name===named)l.name=nw});named=nw;draw();keep()}if(d.m!=null&&!busy){const t=sys[e.target.value];change(`已移到「${t.name}」。`,()=>{place(+d.g,+d.m,+e.target.value,null)})}};
+const flash=(g,p,k)=>{const f=document.querySelector(`.sheet[data-g="${g}"][data-p="${p}"]`);if(!f)return;f.scrollIntoView({block:'nearest'});((k&&f.querySelector(`[data-page=${k}]:enabled`))||f.querySelector('.grip')).focus({preventScroll:true})};
+function pageOp(k,g,p){const G=sys[g],a=sheetsOf(G);
+  if(k==='add'||k==='blank'){const at=k==='add'?a.length:p+1;change(`已在「${G.name}」增加一張空白頁。`,()=>{a.splice(at,0,Array(PER).fill(null));setSheets(G,a)});flash(g,at)}
+  else if(k==='x'){const n=a[p].filter(Boolean).length,keepN=G.pages;change(n?`已刪除這一頁和其中 ${n} 張照片。`:'已刪除空白頁。',()=>{a.splice(p,1);setSheets(G,a);G.pages=Math.min(keepN,a.length)})}
+  else movePage(g,p,g,p+(k==='up'?-1:1),k)}
+// 移動整頁：照片和說明一起走，其他頁依序讓位
+function movePage(g,p,to,q,k){if(busy||g===to&&p===q)return;const A=sys[g],B=sys[to],a=sheetsOf(A),b=g===to?a:sheetsOf(B),same=g===to;q=Math.min(q,same?a.length-1:b.length);
+  if(same&&p===q)return;
+  change(same?'已移動整頁。':`已把整頁移到「${B.name}」。`,()=>{const[one]=a.splice(p,1);b.splice(q,0,one);setSheets(A,a);if(!same){setSheets(B,b);one.forEach(i=>{if(i){i.auto=false;remember(i,B.name)}})}});flash(to,q,k)}
 $('sheets').onclick=async e=>{
+  const pb=e.target.closest('[data-page]');if(pb){hold(null);if(!busy)pageOp(pb.dataset.page,+pb.dataset.g,+pb.dataset.p);return}
   const img=e.target.closest('img[data-i]'),cell=e.target.closest('.pic'),into=cell||e.target.closest('.empty');
   if(img&&!held)return busy||hold([+img.dataset.g,+img.dataset.i]);
   if(held&&into&&!e.target.closest('.ops')){const[g,i]=held,s=cell?+cell.dataset.s:null;hold(null);return moveTo(g,i,+into.dataset.g,s)}
@@ -542,19 +568,21 @@ function hold(h){held=h;document.querySelectorAll('.held').forEach(x=>x.classLis
 $('drop').onclick=()=>hold(null);
 // 滑鼠拖動就開始移動；觸控要先按住，才不會和捲動頁面衝突
 let grab=null;
-const under=()=>{const e=document.elementFromPoint(grab.x,grab.y);return e?.closest('.slot')?.querySelector('.pic')||e?.closest('.sys')};
-function lift(){const h=[+grab.img.dataset.g,+grab.img.dataset.i];hold(null);grab.on=true;grab.from=h;const m=new Image;m.id='ghost';m.src=grab.img.src;document.body.append(m);grab.ghost=m;document.body.classList.add('moving');grab.img.closest('.pic').classList.add('held');navigator.vibrate?.(15);track();const roll=()=>{if(!grab?.on)return;const d=grab.y<80?grab.y-80:grab.y>innerHeight-80?grab.y-innerHeight+80:0;if(d){scrollBy(0,d/4);track()}requestAnimationFrame(roll)};roll()}
+const under=()=>{const e=document.elementFromPoint(grab.x,grab.y);if(grab.page)return e?.closest('.sheet')||e?.closest('.sys');return e?.closest('.slot')?.querySelector('.pic')||e?.closest('.sys')};
+function lift(){const D=grab.img.dataset,h=[+D.g,+(grab.page?D.p:D.i)];hold(null);grab.on=true;grab.from=h;let m;
+  if(grab.page){const f=grab.img.closest('.sheet').querySelector('.paper');m=f.cloneNode(true);m.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));m.style.width=f.offsetWidth+'px';m.inert=true}else{m=new Image;m.src=grab.img.src}
+  m.id=grab.page?'pageghost':'ghost';document.body.append(m);grab.ghost=m;document.body.classList.add('moving');grab.img.closest(grab.page?'.sheet':'.pic').classList.add('held');navigator.vibrate?.(15);track();const roll=()=>{if(!grab?.on)return;const d=grab.y<80?grab.y-80:grab.y>innerHeight-80?grab.y-innerHeight+80:0;if(d){scrollBy(0,d/4);track()}requestAnimationFrame(roll)};roll()}
 const track=()=>{grab.ghost.style.left=grab.x+'px';grab.ghost.style.top=grab.y+'px';unmark();under()?.classList.add('over')};
 function release(drop){if(!grab)return;clearTimeout(grab.wait);const t=drop&&grab.on?under():null,f=grab.from;if(grab.on){grab.ghost.remove();unmark();document.body.classList.remove('moving');document.querySelectorAll('.held').forEach(x=>x.classList.remove('held'));quiet=Date.now()}
-  grab=null;if(t)moveTo(f[0],f[1],+t.dataset.g,t.dataset.s==null?null:+t.dataset.s)}
+  const whole=grab.page;grab=null;if(t&&whole)movePage(f[0],f[1],+t.dataset.g,t.dataset.p==null?(+t.dataset.g===f[0]?f[1]:1e4):+t.dataset.p);else if(t)moveTo(f[0],f[1],+t.dataset.g,t.dataset.s==null?null:+t.dataset.s)}
 let quiet=0;
-$('sheets').addEventListener('pointerdown',e=>{const img=e.target.closest('img[data-i]');if(!img||busy||e.button||!e.isPrimary)return;release(false);grab={img,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,touch:e.pointerType==='touch'};if(grab.touch)grab.wait=setTimeout(lift,300)});
+$('sheets').addEventListener('pointerdown',e=>{const page=e.target.closest('.grip'),img=page||e.target.closest('img[data-i]');if(!img||busy||e.button||!e.isPrimary)return;release(false);grab={img,page:!!page,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,touch:e.pointerType==='touch'};if(page&&grab.touch)grab.touch=false,grab.finger=true;else if(grab.touch)grab.wait=setTimeout(lift,300)});
 addEventListener('pointermove',e=>{if(!grab||e.pointerId!==grab.id)return;grab.x=e.clientX;grab.y=e.clientY;const far=Math.hypot(grab.x-grab.x0,grab.y-grab.y0);
   if(grab.on)track();else if(grab.touch){if(far>10)release(false)}else if(far>5)lift()});
 addEventListener('pointerup',e=>{if(grab&&e.pointerId===grab.id)release(true)});
 addEventListener('pointercancel',e=>{if(grab&&e.pointerId===grab.id)release(false)});
 addEventListener('touchmove',e=>{if(grab?.on)e.preventDefault()},{passive:false});
-addEventListener('contextmenu',e=>{if(grab?.touch)e.preventDefault()});
+addEventListener('contextmenu',e=>{if(grab?.touch||grab?.finger)e.preventDefault()});
 addEventListener('click',e=>{if(Date.now()-quiet<80){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.menu[open]').forEach(d=>d.open=false);release(false);hold(null)}});
 // 從電腦拖檔案進來
