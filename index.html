@@ -617,7 +617,7 @@ function crowd(n){
 }
 crowd(1);addEventListener('resize',()=>crowd(people));
 // 目前使用人數：只送出隨機代號，不含照片、說明或案名。連不上時只顯示自己
-const ONLINE='';
+const ONLINE='https://fire-photo-3f88c-default-rtdb.asia-southeast1.firebasedatabase.app';
 if(ONLINE&&!hosted&&/^http/.test(location.protocol))import('./live/online.js').then(m=>{let me;try{me=localStorage.getItem('fire-photo-me');if(!me)localStorage.setItem('fire-photo-me',me=rid())}catch(e){me=rid()}m.join(ONLINE,me,crowd)}).catch(()=>{});
 // 白天和夜晚，記在這個瀏覽器
 const night=d=>{document.documentElement.dataset.mode=d?'dark':'light';$('mode').textContent=d?'白天':'夜晚';$('mode').setAttribute('aria-pressed',d)};
