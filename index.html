@@ -1,88 +1,261 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><title>設備照片排版</title>
-<meta name="claude:search" content="把消防會勘的設備照片排進 Word 表格的工具。自動判斷照片屬於哪個消防系統，也可自行拖曳排列系統和照片，填寫說明，再下載每頁四張、下方附說明欄的 Word 檔。可以管理多個案子，自動儲存，分幾天完成。紅色頁首，下方是仿 A4 紙張的即時預覽。也可稱為照片黏貼表、會勘照片產生器。">
+<meta name="claude:search" content="把消防會勘的設備照片排進 Word 表格的工具。自動判斷照片屬於哪個消防系統，也可自行拖曳排列系統和照片，填寫說明，再下載每頁四張、下方附說明欄的 Word 檔。可以管理多個案子，自動儲存，分幾天完成。方塊像素風格，頁首是方塊拼成的天空、草地、小屋和消防栓，可切換白天和夜晚，旁邊是仿 A4 紙張的即時預覽。也可稱為照片黏貼表、會勘照片產生器。">
+<meta name="description" content="把會勘照片分到各個消防系統，填寫說明，下載每頁 4 張的 Word 檔。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9e6e3,#1b1716);--ink:light-dark(#1d1615,#f4eeec);--soft:light-dark(#5d5351,#b9adaa);--panel:light-dark(#fff,#2a2422);--rule:light-dark(#bdb3b0,#574c49);--red:#b3140f;--deep:#8b0d09}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif;overflow-x:clip}
-header,main,footer{padding-inline:max(5vw,16px)}
-header{background:var(--red);color:#fff;padding-block:28px}
-.in{max-width:1240px;margin:auto}
-h1{font-size:clamp(32px,5vw,46px);font-weight:900;line-height:1.1;margin:0 0 8px}
-header p{margin:0 0 20px;max-width:46em}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-button,.btn{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border:0;border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.main{background:#fff;color:var(--deep)}.dark{background:var(--deep);color:#fff}
-.quiet{background:transparent;color:var(--ink);border:1px solid var(--rule);font-weight:500}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
-label.f{display:grid;gap:4px;font-size:14px}
-input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--panel);color:var(--ink);width:100%}
-header input,header select{border-color:#fff}
-main{padding-block:22px 40px}
-.tools{margin-bottom:14px}.tools .f{flex:1 1 200px;max-width:320px}
-#msg{position:sticky;top:0;z-index:5;background:var(--bg);min-height:42px;padding:6px 0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
-#msg button{min-height:36px;padding:4px 12px}
-.chk{display:flex;gap:8px;align-items:center;min-height:44px}.chk input{width:20px;min-height:20px;height:20px;accent-color:var(--red)}
-.sys{border-top:3px solid var(--red);padding:14px 0 30px}.sys.over{background:light-dark(#ffe9b8,#4a3a18)}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
-.bar .nm{flex:1 1 200px;max-width:340px;font-weight:700;font-size:18px}.bar span{color:var(--soft);margin-right:auto}
-.bar button{padding:8px 14px}
-.tag{position:absolute;top:6px;left:6px;background:#ffe3a0;color:#3d2a00;font-size:13px;padding:1px 8px;border-radius:4px}
-.tip{margin:0 0 4px;font-size:14px;color:var(--soft)}
-#case{background:var(--panel);border-radius:8px;padding:14px 16px 10px;margin-bottom:18px}#case .f{flex:1 1 220px;max-width:340px}#case .tip{margin:8px 0 0}#resume{border-top:1px solid var(--rule);margin-top:10px;padding:12px 0 6px}#resume h2{font-size:19px;margin:0}#resume p{margin:4px 0 8px}#resume ul{list-style:none;margin:0 0 10px;padding:0}#resume li{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 0;border-top:1px solid var(--rule)}#resume li b{overflow-wrap:anywhere}#resume li span{color:var(--soft);font-size:14px;margin-right:auto}
-#saved.bad{color:var(--red);font-weight:700}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #saved.bad{color:#ff9d96}}:root[data-theme=dark] #saved.bad{color:#ff9d96}
-.empty{width:100%;min-height:76px;border:2px dashed var(--rule);background:none;color:var(--soft);font-weight:500}
-.sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:26px}
-.sheet{margin:0;width:100%;max-width:640px}
-.sheet figcaption{font-size:14px;color:var(--soft);margin-bottom:6px}
-.paper{background:#fff;color:#111;color-scheme:light;padding:3.5% 3% 4% 11%;position:relative;box-shadow:0 2px 10px #0003}
-.paper::before{content:"";position:absolute;left:8%;top:0;bottom:0;border-left:1px dashed #111}
-.grid{display:grid;grid-template-columns:1fr 1fr;border:2px solid #111}
-.slot{border:1px solid #111;display:grid;grid-template-rows:auto auto}
-.pic{aspect-ratio:5121/7268;position:relative;display:grid;place-items:center;overflow:hidden}
-.pic img{width:93%;height:95%;object-fit:contain;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.pic.held{outline:4px solid #f5b400;outline-offset:-4px}.pic.held img{opacity:.55}
-#ghost{position:fixed;z-index:20;width:110px;height:140px;object-fit:contain;pointer-events:none;opacity:.9;transform:translate(-50%,-60%)}
-#hold{position:fixed;z-index:10;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);display:flex;gap:12px;align-items:center;background:#1d1615;color:#fff;border-radius:8px;padding:8px 8px 8px 16px}#hold[hidden]{display:none}#hold button{background:#fff;color:#1d1615;flex:none}
-.moving,.moving *{cursor:grabbing!important}
-.pic.over{background:#ffe3a0}
-.add{width:100%;height:100%;background:none;color:#6b6260;font-weight:500;border-radius:0;padding:4px}.ops .gap{font-size:14px;font-weight:500}.add:hover{background:#f6f1ef}
-.ops{position:absolute;inset:auto 0 0;display:flex;background:#fffffff0;border-top:1px solid #ddd}
-.ops>*{flex:1;position:relative}.ops select{position:absolute;inset:0;opacity:0;height:100%;padding:0;cursor:pointer}.ops label{display:grid;place-items:center;color:#222}.ops label:focus-within{outline:3px solid #f5b400}
-.ops button{padding:0;min-height:42px;background:none;color:#222;border-radius:0}.ops button:hover:enabled{background:#f3d9d7}
-.ops svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.slot input{border:0;border-top:1px solid #111;border-radius:0;background:#fff;color:#111;text-align:center;padding:6px 4px;font-family:"DFKai-SB","標楷體","BiauKai","Kaiti TC",serif}
-.slot input::placeholder{color:#8a7f7d}
-footer{background:var(--deep);color:#fff;padding-block:18px;font-size:14px}
-.drop header{background:var(--deep)}
-@media(max-width:480px){.paper{padding:3% 2% 4% 7%}.paper::before{left:3.5%}}
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom (by request: pixel block world) · redesign: full
+ * nav: block landscape band, then a sticky bar with the two actions · signature: the A4 photo sheet beside the case card · states: reading, empty, busy, error, full
+ * axes: light/pixel/natural · posture: committed, the block band is a surface · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V5 · weakest: E, the band pushed the actions off screen while scrolling; they moved to a sticky bar */
+/* Hallmark · waive 80 · the header scene is an original landscape built from square blocks · the user asked for a pixel block-world look */
+/* Hallmark · waive 76 · the img sits in a script template and gets its source from the person's own file */
+/* Fusion Pixel Font，SIL Open Font License 1.1，見 fonts/LICENSE */
+@font-face { font-family: "Fusion Pixel TC"; src: url(fonts/pixel-tc.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "Fusion Pixel Latin"; src: url(fonts/pixel-latin.woff2) format("woff2"); font-display: swap; }
+:root {
+  color-scheme: light;
+  --color-paper: oklch(93% 0.018 85); --color-paper-2: oklch(98.5% 0.008 85); --color-paper-3: oklch(88% 0.028 85);
+  --color-ink: oklch(24% 0.025 55); --color-ink-2: oklch(33% 0.03 55); --color-muted: oklch(42% 0.03 58); --color-rule: oklch(78% 0.03 75); --color-edge: oklch(45% 0.04 58);
+  --color-accent-soft: oklch(89% 0.09 95); --color-focus: oklch(48% 0.15 250); --color-off: oklch(86% 0.014 80); --color-off-ink: oklch(42% 0.02 65); --color-grid: oklch(89% 0.022 85);
+  --lit: oklch(100% 0.005 90 / 0.42); --shade: oklch(20% 0.03 55 / 0.26);
+  --day-paper: oklch(93% 0.018 85); --day-paper-2: oklch(98.5% 0.008 85); --day-paper-3: oklch(88% 0.028 85);
+  --day-ink: oklch(24% 0.025 55); --day-ink-2: oklch(33% 0.03 55); --day-muted: oklch(42% 0.03 58); --day-rule: oklch(78% 0.03 75); --day-edge: oklch(45% 0.04 58);
+  --day-accent-soft: oklch(89% 0.09 95); --day-focus: oklch(48% 0.15 250); --day-off: oklch(86% 0.014 80); --day-off-ink: oklch(42% 0.02 65); --day-grid: oklch(89% 0.022 85);
+  --day-lit: oklch(100% 0.005 90 / 0.42); --day-shade: oklch(20% 0.03 55 / 0.26);
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+  --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.5rem; --text-xl: 2.25rem;
+  --ease-out: steps(2, end); --dur-micro: 80ms; --dur-short: 80ms;
+  --color-iron: oklch(33% 0.04 56); --color-on-ink: oklch(97.5% 0.012 85); --color-on-ink-2: oklch(86% 0.03 80); --color-ink-edge: oklch(65% 0.03 70); --color-iron-2: oklch(41% 0.045 56);
+  --color-accent: oklch(48% 0.165 30); --color-accent-2: oklch(43% 0.155 30); --color-accent-ink: oklch(98.5% 0.012 90); --color-hold: oklch(80% 0.16 88); --color-pick: oklch(43% 0.105 143);
+  --color-error: oklch(46% 0.17 29); --color-error-soft: oklch(84% 0.09 45); --color-sheet: oklch(99.8% 0.001 90);
+  --color-title: oklch(99% 0.005 90); --color-halo: oklch(25% 0.04 255);
+  --px-k1: oklch(72% 0.11 240); --px-k2: oklch(78% 0.095 235); --px-k3: oklch(85% 0.07 228); --px-k4: oklch(91% 0.045 220); --px-su: oklch(88% 0.16 95); --px-sv: oklch(95% 0.12 100); --px-c1: oklch(99% 0.005 220); --px-c2: oklch(90% 0.025 235); --px-m1: oklch(69% 0.06 200); --px-m2: oklch(75% 0.06 185); --px-g1: oklch(65% 0.155 138); --px-g2: oklch(72% 0.16 134); --px-g3: oklch(57% 0.14 141); --px-d1: oklch(50% 0.065 62); --px-d2: oklch(57% 0.065 66); --px-d3: oklch(43% 0.06 58); --px-w1: oklch(61% 0.12 240); --px-w2: oklch(74% 0.095 230); --px-st: oklch(61% 0.01 250); --px-t1: oklch(45% 0.06 60); --px-t2: oklch(37% 0.055 55); --px-l1: oklch(50% 0.125 144); --px-l2: oklch(57% 0.135 141); --px-l3: oklch(42% 0.105 147); --px-p1: oklch(73% 0.075 74); --px-p2: oklch(65% 0.075 70); --px-p3: oklch(47% 0.06 62); --px-r1: oklch(52% 0.14 32); --px-r2: oklch(46% 0.13 31); --px-do: oklch(41% 0.06 55); --px-wi: oklch(86% 0.06 215); --px-h1: oklch(57% 0.2 29); --px-h2: oklch(47% 0.17 28); --px-f1: oklch(88% 0.16 95); --px-f2: oklch(68% 0.19 22); --px-star: oklch(97% 0.02 95 / 0);
+  --font-display: "Fusion Pixel Latin", "Fusion Pixel TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, sans-serif;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, sans-serif;
+  --font-form: "DFKai-SB", "標楷體", "BiauKai", "Kaiti TC", "Noto Sans TC", serif;
+  --radius-card: 0; --radius-entry: 0; --radius-key: 0; --radius-sheet: 0;
+  --bevel: inset 3px 3px 0 var(--lit), inset -3px -3px 0 var(--shade); --bevel-in: inset 3px 3px 0 var(--shade), inset -3px -3px 0 var(--lit);
+  --shadow-key: var(--bevel); --shadow-lift: 6px 6px 0 var(--shade);
+  --bar: 68px; --gutter: 40px;
+}
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(22% 0.018 265); --color-paper-2: oklch(29% 0.02 262); --color-paper-3: oklch(35% 0.022 262);
+  --color-ink: oklch(94% 0.012 90); --color-ink-2: oklch(87% 0.014 88); --color-muted: oklch(79% 0.018 85); --color-rule: oklch(40% 0.02 262); --color-edge: oklch(60% 0.02 262);
+  --color-accent-soft: oklch(39% 0.06 90); --color-focus: oklch(84% 0.13 92); --color-off: oklch(31% 0.012 262); --color-off-ink: oklch(74% 0.015 262); --color-grid: oklch(33% 0.018 262);
+  --color-error: oklch(80% 0.11 35); --lit: oklch(100% 0.005 90 / 0.16); --shade: oklch(10% 0.02 265 / 0.5);
+  --px-k1: oklch(21% 0.05 268); --px-k2: oklch(25% 0.058 266); --px-k3: oklch(30% 0.065 262); --px-k4: oklch(36% 0.07 256); --px-su: oklch(92% 0.03 230); --px-sv: oklch(97% 0.015 220); --px-c1: oklch(45% 0.04 262); --px-c2: oklch(38% 0.045 264); --px-m1: oklch(31% 0.05 240); --px-m2: oklch(35% 0.05 235); --px-g1: oklch(38% 0.075 160); --px-g2: oklch(42% 0.08 156); --px-g3: oklch(33% 0.065 165); --px-d1: oklch(29% 0.03 55); --px-d2: oklch(33% 0.032 55); --px-d3: oklch(25% 0.028 50); --px-w1: oklch(37% 0.08 250); --px-w2: oklch(48% 0.075 245); --px-st: oklch(38% 0.012 260); --px-t1: oklch(30% 0.035 55); --px-t2: oklch(25% 0.03 50); --px-l1: oklch(32% 0.065 165); --px-l2: oklch(36% 0.07 160); --px-l3: oklch(27% 0.055 170); --px-p1: oklch(48% 0.05 65); --px-p2: oklch(43% 0.05 62); --px-p3: oklch(31% 0.04 58); --px-r1: oklch(40% 0.1 30); --px-r2: oklch(35% 0.09 30); --px-do: oklch(28% 0.04 50); --px-wi: oklch(88% 0.15 85); --px-h1: oklch(48% 0.16 28); --px-h2: oklch(39% 0.13 27); --px-f1: oklch(75% 0.1 95); --px-f2: oklch(56% 0.13 20); --px-star: oklch(97% 0.02 95 / 0.95);
+}
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { overflow-x: clip; }
+html { scroll-padding-top: calc(var(--bar) + var(--space-md)); -webkit-text-size-adjust: 100%; scrollbar-color: var(--color-muted) var(--color-paper); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-md)/1.55 var(--font-body); -webkit-font-smoothing: antialiased; caret-color: var(--color-focus); }
+::selection { background: var(--color-accent-soft); color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 400; line-height: 1.25; overflow-wrap: break-word; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+img { max-width: 100%; }
+
+/* 按鍵 */
+button { font: 500 var(--text-md)/1.2 var(--font-body); min-height: 44px; padding: var(--space-xs) var(--space-md); border: 2px solid var(--color-edge); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink); box-shadow: var(--shadow-key); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); white-space: nowrap; transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+button:hover:enabled { background: var(--color-paper-3); }
+button:active:enabled { transform: translateY(2px); box-shadow: var(--bevel-in); }
+button:disabled { background: var(--color-off); color: var(--color-off-ink); box-shadow: none; cursor: not-allowed; }
+button.main { background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; }
+button.main:hover:enabled { background: var(--color-accent-2); }
+button.main:disabled { background: var(--color-off); color: var(--color-off-ink); border-color: var(--color-rule); }
+svg { display: block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon { width: 44px; padding: 0; }
+
+/* 欄位 */
+label.f { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+input, select { font: 400 var(--text-md)/1.4 var(--font-body); width: 100%; min-height: 44px; padding: var(--space-xs) var(--space-sm); border: 2px solid var(--color-edge); border-radius: var(--radius-key); background: var(--color-paper-2); color: var(--color-ink); }
+input::placeholder { color: var(--color-muted); opacity: 1; }
+input:focus-visible, select:focus-visible { outline-offset: 0; }
+.chk { display: flex; gap: var(--space-sm); align-items: center; min-height: 44px; cursor: pointer; }
+.chk input { width: 20px; height: 20px; min-height: 20px; flex: none; margin: 0; accent-color: var(--color-pick); }
+
+/* 方塊風景 */
+.band { position: relative; isolation: isolate; color: var(--color-title); background: var(--px-d1); }
+.band .in { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); min-height: 264px; padding-block: var(--space-md); }
+.band :focus-visible { outline-color: var(--color-hold); }
+.scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; stroke: none; shape-rendering: crispEdges; }
+.k1 { fill: var(--px-k1); } .k2 { fill: var(--px-k2); } .k3 { fill: var(--px-k3); } .k4 { fill: var(--px-k4); } .su { fill: var(--px-su); } .sv { fill: var(--px-sv); } .c1 { fill: var(--px-c1); } .c2 { fill: var(--px-c2); } .m1 { fill: var(--px-m1); } .m2 { fill: var(--px-m2); } .g1 { fill: var(--px-g1); } .g2 { fill: var(--px-g2); } .g3 { fill: var(--px-g3); } .d1 { fill: var(--px-d1); } .d2 { fill: var(--px-d2); } .d3 { fill: var(--px-d3); } .w1 { fill: var(--px-w1); } .w2 { fill: var(--px-w2); } .st { fill: var(--px-st); } .t1 { fill: var(--px-t1); } .t2 { fill: var(--px-t2); } .l1 { fill: var(--px-l1); } .l2 { fill: var(--px-l2); } .l3 { fill: var(--px-l3); } .p1 { fill: var(--px-p1); } .p2 { fill: var(--px-p2); } .p3 { fill: var(--px-p3); } .r1 { fill: var(--px-r1); } .r2 { fill: var(--px-r2); } .do { fill: var(--px-do); } .wi { fill: var(--px-wi); } .h1 { fill: var(--px-h1); } .h2 { fill: var(--px-h2); } .f1 { fill: var(--px-f1); } .f2 { fill: var(--px-f2); } .star { fill: var(--px-star); }
+h1 { font-size: var(--text-xl); color: var(--color-title); text-shadow: 3px 3px 0 var(--color-halo); }
+
+/* 上方列：捲動時留在畫面上 */
+header { position: sticky; top: 0; z-index: 30; background: var(--color-iron); border-block: 3px solid var(--color-edge); }
+header .in { display: flex; align-items: center; gap: var(--space-xs); min-height: var(--bar); }
+header :focus-visible { outline-color: var(--color-hold); }
+.in { max-width: 1440px; margin: auto; padding-inline: var(--gutter); }
+.drop header { background: var(--color-pick); }
+
+/* 版面 */
+main { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: var(--space-xl); align-items: start; padding-block: var(--space-lg) var(--space-2xl); }
+aside { position: sticky; top: calc(var(--bar) + var(--space-lg)); display: grid; gap: var(--space-md); max-height: calc(100dvh - var(--bar) - var(--space-xl)); overflow-y: auto; padding: 2px; }
+.lead { color: var(--color-ink-2); font-size: var(--text-sm); }
+
+/* 案子卡：防水筆記本 */
+#case { border: 2px solid var(--color-edge); border-radius: var(--radius-entry); background: var(--color-paper-2); box-shadow: var(--shadow-lift); overflow: hidden; }
+.head { box-shadow: var(--bevel); background: var(--color-iron); color: var(--color-on-ink); padding: var(--space-md); }
+.head label.f { color: var(--color-on-ink-2); }
+.head :focus-visible { outline-color: var(--color-hold); }
+.head input { font: 700 1.25rem/1.4 var(--font-body); background: transparent; color: var(--color-on-ink); border: 0; border-bottom: 1px solid var(--color-ink-edge); border-radius: 0; padding: var(--space-2xs) 0; }
+#sum { margin-top: var(--space-sm); font-variant-numeric: tabular-nums; }
+#saved { font-size: var(--text-sm); color: var(--color-on-ink-2); font-variant-numeric: tabular-nums; }
+#saved.bad { color: var(--color-error-soft); font-weight: 700; }
+.switch { padding: var(--space-md); background: linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px, var(--color-paper-2); }
+.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--color-edge); border-top: 2px solid var(--color-edge); }
+.keys button { border: 0; min-height: 52px; }
+.keys button:focus-visible { outline-offset: -3px; }
+#cin[aria-expanded=true] { background: var(--color-accent-soft); }
+#resume { border-top: 1px solid var(--color-ink); padding: var(--space-md); }
+#resume h2 { font-size: var(--text-lg); }
+#resume p { font-size: var(--text-sm); color: var(--color-muted); margin-block: var(--space-2xs) var(--space-sm); }
+#resume ul { list-style: none; margin: 0 0 var(--space-md); padding: 0; border-top: 1px solid var(--color-ink); }
+#resume li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-sm); align-items: center; padding-block: var(--space-sm); border-bottom: 1px solid var(--color-rule); }
+#resume li b { overflow-wrap: anywhere; font-weight: 500; }
+#resume li span { grid-column: 1; color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+#resume li button { grid-column: 2; grid-row: 1 / span 2; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: end; }
+
+/* 設定與說明 */
+.fold { border-top: 3px solid var(--color-edge); }
+summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; font-weight: 500; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.fold > summary svg { transition: transform var(--dur-short) var(--ease-out); }
+.fold[open] > summary svg { transform: rotate(180deg); }
+.opts { display: grid; gap: var(--space-md); padding-bottom: var(--space-md); }
+.opts .row button { flex: 1 1 auto; }
+
+/* 系統 */
+#desk { display: grid; gap: var(--space-xl); }
+#sheets { display: grid; gap: var(--space-xl); }
+.sys { border-top: 3px solid var(--color-edge); padding-top: var(--space-sm); }
+.bar { display: flex; gap: var(--space-xs); align-items: center; margin-bottom: var(--space-sm); }
+.bar .nm { flex: 0 1 15em; font: 400 var(--text-lg)/1.3 var(--font-display); background: transparent; border-color: transparent; border-bottom-color: var(--color-edge); border-radius: 0; padding-inline: 0; text-overflow: ellipsis; }
+.bar > span { flex: none; color: var(--color-muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+.bar > button, .bar > details { flex: none; }
+.menu { position: relative; }
+.menu > summary { justify-content: center; min-height: 44px; padding-inline: var(--space-md); border: 2px solid var(--color-edge); border-radius: var(--radius-key); background: var(--color-paper-2); box-shadow: var(--shadow-key); }
+.menu[open] > summary { background: var(--color-accent-soft); }
+.menu > div { position: absolute; right: 0; top: calc(100% + var(--space-2xs)); z-index: 20; width: max-content; max-width: 260px; display: grid; background: var(--color-paper-2); border: 1px solid var(--color-ink); border-radius: var(--radius-card); box-shadow: var(--shadow-lift); overflow: hidden; }
+.menu > div button { justify-content: flex-start; text-align: left; border: 0; border-bottom: 1px solid var(--color-rule); border-radius: 0; box-shadow: none; min-height: 48px; }
+.menu > div button:last-child { border-bottom: 0; }
+.menu > div button:focus-visible { outline-offset: -3px; }
+.empty { width: 100%; min-height: 52px; border: 2px dashed var(--color-edge); background: transparent; color: var(--color-muted); box-shadow: none; font-weight: 400; }
+.sys.over .empty, .sys.over .sheets { background-color: var(--color-accent-soft); }
+.addrow { display: grid; grid-template-columns: minmax(0, 20em) auto; gap: var(--space-xs); align-items: end; justify-content: start; border-top: 1px solid var(--color-ink); padding-top: var(--space-md); }
+
+/* A4 照片頁：夜晚也維持白紙黑字 */
+.paper { color-scheme: light; color: var(--color-ink);
+  --color-paper: var(--day-paper); --color-paper-2: var(--day-paper-2); --color-paper-3: var(--day-paper-3);
+  --color-ink: var(--day-ink); --color-ink-2: var(--day-ink-2); --color-muted: var(--day-muted); --color-rule: var(--day-rule); --color-edge: var(--day-edge);
+  --color-accent-soft: var(--day-accent-soft); --color-focus: var(--day-focus); --color-off: var(--day-off); --color-off-ink: var(--day-off-ink); --color-grid: var(--day-grid);
+  --lit: var(--day-lit); --shade: var(--day-shade); }
+.sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: var(--space-lg); padding: var(--space-lg); border-radius: var(--radius-card); background: linear-gradient(var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px, linear-gradient(90deg, var(--color-grid) 1px, transparent 1px) 0 0 / 8px 8px, var(--color-paper-2); }
+.sheets:empty { display: none; }
+.sheet { margin: 0; width: 100%; max-width: 620px; }
+.sheet figcaption { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-2xs); font-variant-numeric: tabular-nums; }
+.paper { position: relative; background: var(--color-sheet); border-radius: var(--radius-sheet); box-shadow: 0 0 0 3px var(--color-edge), 6px 6px 0 3px var(--shade); padding: 3.5% 3% 4% 11%; }
+.paper::before { content: ""; position: absolute; left: 7.5%; top: 0; bottom: 0; border-left: 1px dashed var(--color-ink); }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--color-ink); }
+.slot { border: 1px solid var(--color-ink); display: grid; grid-template-rows: auto auto 44px; }
+.pic { position: relative; aspect-ratio: 5121 / 7268; display: grid; place-items: center; overflow: hidden; }
+.pic img { width: 93%; height: 95%; object-fit: contain; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pic.held { outline: 4px solid var(--color-hold); outline-offset: -4px; }
+.pic.held img { opacity: 0.5; }
+.pic.over, .pic.over .add { background: var(--color-accent-soft); }
+.tag { position: absolute; top: var(--space-xs); left: var(--space-xs); background: var(--color-accent-soft); color: var(--color-ink); font-size: var(--text-sm); line-height: 1.4; padding: 0 var(--space-xs); border-radius: var(--radius-key); pointer-events: none; }
+.add { white-space: normal; width: 100%; height: 100%; background: transparent; border: 0; border-radius: 0; box-shadow: none; color: var(--color-muted); font-weight: 400; }
+.add:focus-visible { outline-offset: -4px; }
+.slot input { border: 0; border-block: 1px solid var(--color-ink); border-radius: 0; background: var(--color-sheet); text-align: center; padding: var(--space-2xs); font-family: var(--font-form); }
+.slot input:focus-visible { outline-offset: -3px; }
+.slot input:disabled { background: var(--color-sheet); color: var(--color-off-ink); opacity: 1; cursor: default; }
+.slot input { position: relative; }
+.slot input::-webkit-calendar-picker-indicator { position: absolute; right: 0; margin: 0; }
+.ops { display: flex; background: var(--color-paper); }
+.ops > * { flex: 1; position: relative; }
+.ops button { min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--color-ink-2); }
+.ops button:hover:enabled, .ops label:hover { background: var(--color-paper-3); }
+.ops button:disabled { background: transparent; color: var(--color-off-ink); }
+.ops button:focus-visible, .ops label:focus-within { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.ops label { display: grid; place-items: center; color: var(--color-ink-2); }
+.ops select { position: absolute; inset: 0; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.ops .gap { font-size: var(--text-sm); }
+
+/* 浮動訊息 */
+#float { position: fixed; z-index: 40; inset: auto 0 0; padding: 0 var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom, 0px)); display: grid; gap: var(--space-xs); justify-items: center; pointer-events: none; }
+#msg, #hold { pointer-events: auto; display: flex; align-items: center; gap: var(--space-sm); max-width: min(100%, 640px); border: 2px solid var(--color-ink-edge); background: var(--color-iron); color: var(--color-on-ink); border-radius: var(--radius-card); box-shadow: var(--shadow-lift); padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md); }
+#msg:empty { display: none; }
+#msg > span, #hold > span { flex: 1; padding-block: var(--space-2xs); }
+#msg button, #hold button { flex: none; box-shadow: none; }
+#msg .x { width: 44px; padding: 0; background: transparent; border-color: transparent; color: var(--color-on-ink); }
+#msg .x:hover:enabled { background: var(--color-iron-2); }
+.moving, .moving * { cursor: grabbing !important; }
+.moving #float { opacity: 0; }
+.moving #float * { pointer-events: none; }
+#ghost { position: fixed; z-index: 50; width: 110px; height: 140px; object-fit: contain; pointer-events: none; opacity: 0.9; transform: translate(-50%, -60%); }
+
+/* 說明 */
+footer { color: var(--color-ink); border-top: 1px solid var(--color-ink); background: var(--color-paper-3); }
+footer .in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg) var(--space-xl); padding-block: var(--space-xl) var(--space-2xl); }
+footer h2 { font-size: var(--text-md); margin-bottom: var(--space-2xs); }
+footer p { font-size: var(--text-sm); color: var(--color-ink-2); }
+
+@media (max-width: 64rem) {
+  :root { --gutter: 24px; }
+  main { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+  aside { position: static; max-height: none; overflow: visible; }
+  footer .in { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  :root { --gutter: 16px; --bar: 64px; --text-xl: 1.5rem; }
+  .band .in { min-height: 168px; }
+  header button { flex: 1; }
+  
+  .bar { flex-wrap: wrap; }
+  .bar .nm { flex: 1 1 calc(100% - 72px); }
+  .bar > span { margin-right: 0; }
+  .bar > .plus { flex: 1; }
+  .bar > span + .icon { margin-left: auto; }
+  .sheets { margin-inline: calc(var(--gutter) * -1); padding: var(--space-md) var(--space-xs); border-radius: 0; }
+  .paper { padding: 3% 2% 4% 6%; }
+  .paper::before { left: 3%; }
+  .addrow { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }
 </style></head><body>
-<header><div class="in"><h1>設備照片排版</h1>
-<p>加入會勘照片，網站會自動分到各個消防系統。確認分類、排好順序、填寫說明，再下載每頁 4 張的 Word 檔。照片只在你的瀏覽器裡處理，不會上傳。</p>
-<div class="row"><button class="main" id="pick" type="button">加入照片</button>
-<label class="f">加入到<select id="to"></select></label>
-<label class="f">Word 檔名<input id="fname" value="設備照片" maxlength="60" autocomplete="off"></label>
-<button class="dark" id="save" type="button">下載 Word</button></div>
+<div class="band"><svg class="scene" viewBox="0 0 240 50" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path class="k1" d="M0 0h240v1h-240zM0 1h240v1h-240zM0 2h240v1h-240zM0 3h180v1h-180zM188 3h52v1h-52zM0 4h180v1h-180zM188 4h52v1h-52zM0 5h180v1h-180zM188 5h52v1h-52zM0 6h180v1h-180zM188 6h52v1h-52zM0 7h130v1h-130zM146 7h34v1h-34zM188 7h52v1h-52zM0 8h130v1h-130zM146 8h34v1h-34zM188 8h52v1h-52zM0 9h4v1h-4zM8 9h16v1h-16zM28 9h16v1h-16zM48 9h16v1h-16zM68 9h16v1h-16zM88 9h16v1h-16zM108 9h16v1h-16zM128 9h2v1h-2zM148 9h16v1h-16zM168 9h12v1h-12zM188 9h16v1h-16zM208 9h16v1h-16zM228 9h12v1h-12z"/><path class="k2" d="M4 9h4v1h-4zM24 9h4v1h-4zM44 9h4v1h-4zM64 9h4v1h-4zM84 9h4v1h-4zM104 9h4v1h-4zM124 9h4v1h-4zM146 9h2v1h-2zM164 9h4v1h-4zM204 9h4v1h-4zM224 9h4v1h-4zM0 10h122v1h-122zM156 10h24v1h-24zM188 10h52v1h-52zM0 11h122v1h-122zM156 11h84v1h-84zM0 12h74v1h-74zM88 12h34v1h-34zM156 12h84v1h-84zM0 13h74v1h-74zM88 13h30v1h-30zM164 13h76v1h-76zM0 14h74v1h-74zM88 14h30v1h-30zM164 14h22v1h-22zM200 14h40v1h-40zM0 15h68v1h-68zM98 15h20v1h-20zM164 15h22v1h-22zM200 15h40v1h-40zM0 16h68v1h-68zM98 16h35v1h-35zM147 16h39v1h-39zM200 16h40v1h-40zM0 17h14v1h-14zM26 17h42v1h-42zM98 17h33v1h-33zM147 17h33v1h-33zM210 17h30v1h-30zM0 18h14v1h-14zM26 18h40v1h-40zM104 18h27v1h-27zM147 18h33v1h-33zM210 18h30v1h-30zM0 19h4v1h-4zM8 19h6v1h-6zM28 19h16v1h-16zM48 19h16v1h-16zM108 19h16v1h-16zM128 19h1v1h-1zM149 19h15v1h-15zM168 19h12v1h-12zM210 19h14v1h-14zM228 19h12v1h-12z"/><path class="k3" d="M4 19h4v1h-4zM26 19h2v1h-2zM44 19h4v1h-4zM64 19h2v1h-2zM104 19h4v1h-4zM124 19h4v1h-4zM164 19h4v1h-4zM224 19h4v1h-4zM0 20h8v1h-8zM34 20h32v1h-32zM104 20h25v1h-25zM149 20h59v1h-59zM224 20h16v1h-16zM0 21h8v1h-8zM34 21h93v1h-93zM151 21h57v1h-57zM224 21h16v1h-16zM0 22h8v1h-8zM34 22h30v1h-30zM76 22h51v1h-51zM151 22h49v1h-49zM228 22h12v1h-12zM0 23h64v1h-64zM76 23h49v1h-49zM153 23h47v1h-47zM228 23h12v1h-12zM0 24h4v1h-4zM32 24h20v1h-20zM84 24h41v1h-41zM153 24h43v1h-43zM236 24h4v1h-4zM0 25h4v1h-4zM32 25h20v1h-20zM84 25h29v1h-29zM116 25h12v1h-12zM150 25h46v1h-46zM236 25h4v1h-4zM88 26h25v1h-25zM116 26h12v1h-12zM150 26h19v1h-19zM176 26h12v1h-12zM88 27h24v1h-24zM117 27h11v1h-11zM150 27h19v1h-19zM176 27h12v1h-12zM92 28h1v1h-1zM96 28h16v1h-16zM117 28h11v1h-11zM160 28h7v1h-7zM178 28h6v1h-6zM92 29h1v1h-1zM96 29h8v1h-8zM108 29h3v1h-3zM118 29h6v1h-6zM160 29h4v1h-4zM178 29h6v1h-6z"/><path class="k4" d="M104 29h4v1h-4zM124 29h4v1h-4zM164 29h3v1h-3zM100 30h11v1h-11zM118 30h10v1h-10zM100 31h12v1h-12zM117 31h11v1h-11zM104 32h8v1h-8zM117 32h11v1h-11zM104 33h8v1h-8zM117 33h11v1h-11zM118 34h2v1h-2zM118 35h2v1h-2z"/><path class="star" d="M159 8h1v1h-1zM189 11h1v1h-1zM203 22h1v1h-1zM215 23h1v1h-1zM166 16h1v1h-1zM7 14h1v1h-1zM198 7h1v1h-1zM166 1h1v1h-1zM230 5h1v1h-1zM28 11h1v1h-1zM120 7h1v1h-1zM97 17h1v1h-1zM26 18h1v1h-1zM63 0h1v1h-1zM187 6h1v1h-1zM104 8h1v1h-1zM46 24h1v1h-1zM99 5h1v1h-1zM195 25h1v1h-1zM18 4h1v1h-1zM158 19h1v1h-1zM113 4h1v1h-1zM33 0h1v1h-1zM223 0h1v1h-1zM53 24h1v1h-1zM55 5h1v1h-1zM223 5h1v1h-1zM74 10h1v1h-1zM50 17h1v1h-1zM224 21h1v1h-1zM160 6h1v1h-1zM46 22h1v1h-1zM50 12h1v1h-1zM76 0h1v1h-1zM92 13h1v1h-1zM42 4h1v1h-1zM67 2h1v1h-1zM84 9h1v1h-1zM209 19h1v1h-1zM150 0h1v1h-1zM152 21h1v1h-1zM181 10h1v1h-1zM16 9h1v1h-1zM90 9h1v1h-1zM123 22h1v1h-1zM80 5h1v1h-1z"/><path class="su" d="M180 3h8v1h-8zM180 4h1v1h-1zM187 4h1v1h-1zM180 5h1v1h-1zM187 5h1v1h-1zM180 6h1v1h-1zM187 6h1v1h-1zM180 7h1v1h-1zM187 7h1v1h-1zM180 8h1v1h-1zM187 8h1v1h-1zM180 9h1v1h-1zM187 9h1v1h-1zM180 10h8v1h-8zM140 32h1v1h-1z"/><path class="sv" d="M181 4h6v1h-6zM181 5h6v1h-6zM181 6h6v1h-6zM181 7h6v1h-6zM181 8h6v1h-6zM181 9h6v1h-6zM114 32h1v1h-1z"/><path class="c1" d="M130 7h16v1h-16zM130 8h16v1h-16zM130 9h16v1h-16zM122 10h34v1h-34zM122 11h34v1h-34zM74 12h14v1h-14zM122 12h22v1h-22zM147 12h9v1h-9zM74 13h14v1h-14zM74 14h14v1h-14zM186 14h14v1h-14zM68 15h30v1h-30zM186 15h14v1h-14zM68 16h30v1h-30zM186 16h14v1h-14zM14 17h12v1h-12zM68 17h30v1h-30zM14 18h12v1h-12zM14 19h12v1h-12z"/><path class="st" d="M144 12h3v1h-3zM144 13h3v1h-3zM144 14h3v1h-3zM144 15h3v1h-3zM144 16h3v1h-3zM144 17h3v1h-3zM192 43h24v1h-24zM192 44h24v1h-24zM192 45h24v1h-24zM192 46h24v1h-24zM192 47h24v1h-24zM192 48h24v1h-24zM192 49h24v1h-24z"/><path class="c2" d="M118 13h17v1h-17zM143 13h1v1h-1zM147 13h17v1h-17zM118 14h17v1h-17zM143 14h1v1h-1zM147 14h17v1h-17zM118 15h15v1h-15zM147 15h17v1h-17zM180 17h30v1h-30zM66 18h38v1h-38zM180 18h30v1h-30zM66 19h38v1h-38zM180 19h30v1h-30zM8 20h26v1h-26zM66 20h38v1h-38zM8 21h26v1h-26zM8 22h26v1h-26z"/><path class="r1" d="M135 13h8v1h-8zM135 14h8v1h-8zM131 17h13v1h-13zM131 18h16v1h-16zM127 21h24v1h-24zM127 22h24v1h-24z"/><path class="r2" d="M133 15h11v1h-11zM133 16h11v1h-11zM129 19h20v1h-20zM129 20h20v1h-20zM125 23h28v1h-28zM125 24h28v1h-28z"/><path class="m2" d="M208 20h16v1h-16zM64 22h12v1h-12zM200 22h8v1h-8zM224 22h4v1h-4zM4 24h28v1h-28zM52 24h12v1h-12zM76 24h8v1h-8zM196 24h4v1h-4zM228 24h8v1h-8zM0 26h4v1h-4zM32 26h20v1h-20zM84 26h4v1h-4zM188 26h8v1h-8zM236 26h4v1h-4zM88 28h4v1h-4zM150 28h10v1h-10zM184 28h4v1h-4zM98 30h2v1h-2zM160 30h7v1h-7zM178 30h6v1h-6zM100 32h4v1h-4zM105 34h6v1h-6zM120 34h2v1h-2zM123 34h5v1h-5z"/><path class="m1" d="M208 21h16v1h-16zM208 22h16v1h-16zM64 23h12v1h-12zM200 23h28v1h-28zM64 24h12v1h-12zM200 24h28v1h-28zM4 25h28v1h-28zM52 25h32v1h-32zM196 25h28v1h-28zM229 25h7v1h-7zM4 26h28v1h-28zM52 26h32v1h-32zM196 26h28v1h-28zM229 26h7v1h-7zM0 27h80v1h-80zM85 27h3v1h-3zM188 27h34v1h-34zM231 27h9v1h-9zM0 28h10v1h-10zM15 28h65v1h-65zM85 28h3v1h-3zM188 28h34v1h-34zM231 28h9v1h-9zM0 29h10v1h-10zM15 29h63v1h-63zM87 29h5v1h-5zM150 29h10v1h-10zM184 29h38v1h-38zM231 29h9v1h-9zM0 30h8v1h-8zM17 30h9v1h-9zM29 30h49v1h-49zM87 30h4v1h-4zM150 30h10v1h-10zM184 30h38v1h-38zM231 30h9v1h-9zM0 31h8v1h-8zM17 31h9v1h-9zM29 31h49v1h-49zM87 31h4v1h-4zM98 31h2v1h-2zM150 31h17v1h-17zM178 31h44v1h-44zM231 31h9v1h-9zM0 32h8v1h-8zM17 32h7v1h-7zM31 32h47v1h-47zM87 32h4v1h-4zM98 32h2v1h-2zM150 32h17v1h-17zM178 32h7v1h-7zM188 32h37v1h-37zM228 32h4v1h-4zM233 32h7v1h-7zM0 33h8v1h-8zM17 33h7v1h-7zM31 33h47v1h-47zM87 33h4v1h-4zM98 33h6v1h-6zM150 33h17v1h-17zM178 33h7v1h-7zM188 33h37v1h-37zM228 33h4v1h-4zM233 33h7v1h-7zM0 34h8v1h-8zM17 34h7v1h-7zM31 34h9v1h-9zM41 34h11v1h-11zM53 34h7v1h-7zM61 34h20v1h-20zM84 34h9v1h-9zM96 34h8v1h-8zM150 34h6v1h-6zM157 34h7v1h-7zM165 34h6v1h-6zM174 34h9v1h-9zM190 34h35v1h-35zM228 34h4v1h-4zM0 35h11v1h-11zM14 35h10v1h-10zM31 35h9v1h-9zM41 35h11v1h-11zM53 35h7v1h-7zM61 35h20v1h-20zM84 35h9v1h-9zM96 35h8v1h-8zM105 35h6v1h-6zM120 35h2v1h-2zM123 35h5v1h-5zM150 35h6v1h-6zM157 35h7v1h-7zM165 35h6v1h-6zM174 35h9v1h-9zM190 35h35v1h-35zM228 35h4v1h-4zM0 36h6v1h-6zM7 36h4v1h-4zM14 36h12v1h-12zM29 36h3v1h-3zM64 36h17v1h-17zM84 36h4v1h-4zM168 36h3v1h-3zM174 36h9v1h-9zM190 36h2v1h-2zM0 37h6v1h-6zM7 37h4v1h-4zM14 37h12v1h-12zM29 37h3v1h-3zM64 37h17v1h-17zM84 37h4v1h-4zM168 37h3v1h-3zM174 37h9v1h-9zM190 37h2v1h-2zM176 38h9v1h-9zM188 38h4v1h-4zM176 39h9v1h-9zM188 39h4v1h-4z"/><path class="h1" d="M113 25h3v1h-3zM113 26h3v1h-3zM112 27h3v1h-3zM112 28h3v1h-3zM112 31h3v1h-3zM112 32h2v1h-2zM112 33h3v1h-3z"/><path class="p3" d="M128 25h1v1h-1zM149 25h1v1h-1zM128 26h1v1h-1zM149 26h1v1h-1zM128 27h1v1h-1zM131 27h4v1h-4zM143 27h4v1h-4zM149 27h1v1h-1zM128 28h1v1h-1zM149 28h1v1h-1zM128 29h1v1h-1zM149 29h1v1h-1zM128 30h1v1h-1zM131 30h4v1h-4zM143 30h4v1h-4zM149 30h1v1h-1zM128 31h1v1h-1zM149 31h1v1h-1zM128 32h1v1h-1zM149 32h1v1h-1zM128 33h1v1h-1zM149 33h1v1h-1zM128 34h1v1h-1zM149 34h1v1h-1zM128 35h1v1h-1zM149 35h1v1h-1z"/><path class="p1" d="M129 25h20v1h-20zM129 26h20v1h-20zM129 28h2v1h-2zM135 28h2v1h-2zM141 28h2v1h-2zM147 28h2v1h-2zM129 29h2v1h-2zM135 29h2v1h-2zM141 29h2v1h-2zM147 29h2v1h-2zM129 31h8v1h-8zM141 31h8v1h-8zM129 32h8v1h-8zM141 32h8v1h-8zM129 34h8v1h-8zM141 34h8v1h-8zM129 35h8v1h-8zM141 35h8v1h-8z"/><path class="l1" d="M224 25h5v1h-5zM170 26h1v1h-1zM174 26h2v1h-2zM225 26h1v1h-1zM227 26h2v1h-2zM80 27h4v1h-4zM169 27h2v1h-2zM172 27h1v1h-1zM174 27h2v1h-2zM224 27h1v1h-1zM226 27h4v1h-4zM11 28h3v1h-3zM82 28h1v1h-1zM84 28h1v1h-1zM93 28h1v1h-1zM168 28h1v1h-1zM170 28h1v1h-1zM172 28h1v1h-1zM175 28h3v1h-3zM222 28h2v1h-2zM225 28h2v1h-2zM228 28h1v1h-1zM230 28h1v1h-1zM10 29h1v1h-1zM12 29h3v1h-3zM78 29h3v1h-3zM82 29h1v1h-1zM84 29h1v1h-1zM86 29h1v1h-1zM168 29h1v1h-1zM170 29h1v1h-1zM173 29h1v1h-1zM225 29h2v1h-2zM229 29h1v1h-1zM9 30h8v1h-8zM26 30h1v1h-1zM28 30h1v1h-1zM78 30h1v1h-1zM80 30h1v1h-1zM82 30h1v1h-1zM85 30h2v1h-2zM92 30h4v1h-4zM97 30h1v1h-1zM167 30h2v1h-2zM170 30h2v1h-2zM175 30h3v1h-3zM222 30h3v1h-3zM227 30h4v1h-4zM9 31h2v1h-2zM12 31h2v1h-2zM16 31h1v1h-1zM27 31h1v1h-1zM78 31h3v1h-3zM82 31h1v1h-1zM84 31h1v1h-1zM91 31h2v1h-2zM96 31h1v1h-1zM168 31h3v1h-3zM173 31h1v1h-1zM175 31h2v1h-2zM222 31h3v1h-3zM229 31h2v1h-2zM8 32h2v1h-2zM11 32h2v1h-2zM25 32h2v1h-2zM29 32h1v1h-1zM78 32h2v1h-2zM83 32h1v1h-1zM91 32h2v1h-2zM95 32h3v1h-3zM169 32h3v1h-3zM174 32h1v1h-1zM177 32h1v1h-1zM185 32h3v1h-3zM8 33h1v1h-1zM15 33h2v1h-2zM24 33h4v1h-4zM29 33h2v1h-2zM78 33h2v1h-2zM82 33h4v1h-4zM91 33h3v1h-3zM169 33h2v1h-2zM172 33h2v1h-2zM185 33h3v1h-3zM232 33h1v1h-1zM8 34h8v1h-8zM24 34h1v1h-1zM26 34h1v1h-1zM30 34h1v1h-1zM183 34h3v1h-3zM187 34h3v1h-3zM24 35h6v1h-6zM40 35h1v1h-1zM52 35h1v1h-1zM60 35h1v1h-1zM104 35h1v1h-1zM122 35h1v1h-1zM156 35h1v1h-1zM164 35h1v1h-1zM183 35h7v1h-7zM183 36h2v1h-2zM186 36h1v1h-1zM188 36h2v1h-2zM6 37h1v1h-1zM183 37h1v1h-1z"/><path class="l3" d="M169 26h1v1h-1zM173 26h1v1h-1zM10 28h1v1h-1zM83 28h1v1h-1zM224 28h1v1h-1zM81 29h1v1h-1zM169 29h1v1h-1zM176 29h2v1h-2zM223 29h2v1h-2zM227 29h1v1h-1zM27 30h1v1h-1zM83 31h1v1h-1zM86 31h1v1h-1zM227 31h1v1h-1zM13 32h1v1h-1zM24 32h1v1h-1zM80 32h2v1h-2zM84 32h1v1h-1zM86 32h1v1h-1zM93 32h1v1h-1zM172 32h1v1h-1zM11 33h1v1h-1zM80 33h1v1h-1zM86 33h1v1h-1zM168 33h1v1h-1zM176 33h2v1h-2zM16 34h1v1h-1zM25 34h1v1h-1zM27 34h1v1h-1zM29 34h1v1h-1zM184 37h1v1h-1z"/><path class="l2" d="M171 26h2v1h-2zM224 26h1v1h-1zM226 26h1v1h-1zM84 27h1v1h-1zM171 27h1v1h-1zM173 27h1v1h-1zM222 27h2v1h-2zM225 27h1v1h-1zM230 27h1v1h-1zM14 28h1v1h-1zM80 28h2v1h-2zM94 28h2v1h-2zM167 28h1v1h-1zM169 28h1v1h-1zM171 28h1v1h-1zM173 28h2v1h-2zM227 28h1v1h-1zM229 28h1v1h-1zM11 29h1v1h-1zM83 29h1v1h-1zM85 29h1v1h-1zM93 29h3v1h-3zM167 29h1v1h-1zM171 29h2v1h-2zM174 29h2v1h-2zM222 29h1v1h-1zM228 29h1v1h-1zM230 29h1v1h-1zM8 30h1v1h-1zM79 30h1v1h-1zM81 30h1v1h-1zM83 30h2v1h-2zM91 30h1v1h-1zM96 30h1v1h-1zM169 30h1v1h-1zM172 30h3v1h-3zM225 30h2v1h-2zM8 31h1v1h-1zM11 31h1v1h-1zM14 31h2v1h-2zM26 31h1v1h-1zM28 31h1v1h-1zM81 31h1v1h-1zM85 31h1v1h-1zM93 31h3v1h-3zM97 31h1v1h-1zM167 31h1v1h-1zM171 31h2v1h-2zM174 31h1v1h-1zM177 31h1v1h-1zM225 31h2v1h-2zM228 31h1v1h-1zM10 32h1v1h-1zM14 32h3v1h-3zM27 32h2v1h-2zM30 32h1v1h-1zM82 32h1v1h-1zM85 32h1v1h-1zM94 32h1v1h-1zM167 32h2v1h-2zM173 32h1v1h-1zM175 32h2v1h-2zM9 33h2v1h-2zM12 33h3v1h-3zM28 33h1v1h-1zM81 33h1v1h-1zM94 33h4v1h-4zM167 33h1v1h-1zM171 33h1v1h-1zM174 33h2v1h-2zM28 34h1v1h-1zM186 34h1v1h-1zM30 35h1v1h-1zM185 36h1v1h-1zM187 36h1v1h-1zM185 37h5v1h-5z"/><path class="h2" d="M115 27h2v1h-2zM115 28h2v1h-2zM111 29h7v1h-7zM111 30h7v1h-7zM115 31h2v1h-2zM115 32h2v1h-2zM115 33h2v1h-2zM111 34h7v1h-7zM111 35h7v1h-7z"/><path class="p2" d="M129 27h2v1h-2zM135 27h8v1h-8zM147 27h2v1h-2zM129 30h2v1h-2zM135 30h2v1h-2zM141 30h2v1h-2zM147 30h2v1h-2zM129 33h8v1h-8zM141 33h8v1h-8z"/><path class="wi" d="M131 28h4v1h-4zM143 28h4v1h-4zM131 29h4v1h-4zM143 29h4v1h-4z"/><path class="do" d="M137 28h4v1h-4zM137 29h4v1h-4zM137 30h4v1h-4zM137 31h4v1h-4zM137 32h3v1h-3zM137 33h4v1h-4zM137 34h4v1h-4zM137 35h4v1h-4z"/><path class="t1" d="M225 32h2v1h-2zM225 33h2v1h-2zM81 34h2v1h-2zM93 34h2v1h-2zM171 34h2v1h-2zM225 34h2v1h-2zM11 35h2v1h-2zM81 35h2v1h-2zM93 35h2v1h-2zM171 35h2v1h-2zM225 35h2v1h-2zM11 36h2v1h-2zM26 36h2v1h-2zM81 36h2v1h-2zM171 36h2v1h-2zM11 37h2v1h-2zM26 37h2v1h-2zM81 37h2v1h-2zM171 37h2v1h-2zM185 38h2v1h-2zM185 39h2v1h-2z"/><path class="t2" d="M227 32h1v1h-1zM227 33h1v1h-1zM83 34h1v1h-1zM95 34h1v1h-1zM173 34h1v1h-1zM227 34h1v1h-1zM13 35h1v1h-1zM83 35h1v1h-1zM95 35h1v1h-1zM173 35h1v1h-1zM227 35h1v1h-1zM13 36h1v1h-1zM28 36h1v1h-1zM83 36h1v1h-1zM173 36h1v1h-1zM13 37h1v1h-1zM28 37h1v1h-1zM83 37h1v1h-1zM173 37h1v1h-1zM187 38h1v1h-1zM187 39h1v1h-1z"/><path class="f1" d="M232 32h1v1h-1zM52 34h1v1h-1zM104 34h1v1h-1zM164 34h1v1h-1zM6 36h1v1h-1z"/><path class="f2" d="M40 34h1v1h-1zM60 34h1v1h-1zM122 34h1v1h-1zM156 34h1v1h-1z"/><path class="g1" d="M232 34h3v1h-3zM236 34h3v1h-3zM233 35h1v1h-1zM235 35h3v1h-3zM239 35h1v1h-1zM33 36h3v1h-3zM37 36h3v1h-3zM43 36h2v1h-2zM47 36h1v1h-1zM49 36h2v1h-2zM52 36h1v1h-1zM58 36h1v1h-1zM60 36h4v1h-4zM89 36h3v1h-3zM93 36h1v1h-1zM95 36h1v1h-1zM99 36h2v1h-2zM102 36h3v1h-3zM106 36h2v1h-2zM110 36h8v1h-8zM119 36h5v1h-5zM125 36h2v1h-2zM128 36h4v1h-4zM135 36h4v1h-4zM140 36h1v1h-1zM143 36h1v1h-1zM145 36h3v1h-3zM149 36h3v1h-3zM155 36h1v1h-1zM157 36h1v1h-1zM159 36h2v1h-2zM162 36h6v1h-6zM218 36h2v1h-2zM221 36h2v1h-2zM224 36h1v1h-1zM226 36h2v1h-2zM230 36h4v1h-4zM235 36h2v1h-2zM239 36h1v1h-1zM32 37h2v1h-2zM37 37h3v1h-3zM43 37h1v1h-1zM45 37h1v1h-1zM47 37h14v1h-14zM88 37h4v1h-4zM93 37h4v1h-4zM98 37h2v1h-2zM106 37h1v1h-1zM108 37h1v1h-1zM110 37h1v1h-1zM113 37h3v1h-3zM119 37h6v1h-6zM126 37h2v1h-2zM129 37h1v1h-1zM133 37h1v1h-1zM135 37h1v1h-1zM140 37h1v1h-1zM142 37h2v1h-2zM145 37h3v1h-3zM149 37h1v1h-1zM151 37h1v1h-1zM153 37h3v1h-3zM157 37h5v1h-5zM164 37h1v1h-1zM166 37h1v1h-1zM216 37h1v1h-1zM218 37h2v1h-2zM221 37h1v1h-1zM224 37h3v1h-3zM229 37h3v1h-3zM236 37h1v1h-1zM239 37h1v1h-1zM0 38h2v1h-2zM3 38h1v1h-1zM5 38h2v1h-2zM8 38h1v1h-1zM10 38h3v1h-3zM14 38h4v1h-4zM19 38h4v1h-4zM24 38h4v1h-4zM29 38h1v1h-1zM31 38h1v1h-1zM38 38h1v1h-1zM40 38h15v1h-15zM57 38h4v1h-4zM62 38h2v1h-2zM65 38h1v1h-1zM68 38h1v1h-1zM70 38h5v1h-5zM77 38h3v1h-3zM81 38h1v1h-1zM85 38h5v1h-5zM91 38h1v1h-1zM93 38h4v1h-4zM99 38h3v1h-3zM103 38h1v1h-1zM105 38h6v1h-6zM117 38h2v1h-2zM120 38h4v1h-4zM125 38h4v1h-4zM131 38h2v1h-2zM134 38h1v1h-1zM136 38h2v1h-2zM139 38h1v1h-1zM141 38h2v1h-2zM145 38h1v1h-1zM148 38h3v1h-3zM152 38h2v1h-2zM155 38h7v1h-7zM164 38h1v1h-1zM167 38h4v1h-4zM175 38h1v1h-1zM220 38h1v1h-1zM222 38h1v1h-1zM225 38h1v1h-1zM228 38h4v1h-4zM0 39h3v1h-3zM6 39h1v1h-1zM8 39h1v1h-1zM10 39h1v1h-1zM12 39h4v1h-4zM17 39h5v1h-5zM23 39h3v1h-3zM28 39h1v1h-1zM30 39h2v1h-2zM33 39h1v1h-1zM36 39h1v1h-1zM41 39h1v1h-1zM44 39h1v1h-1zM52 39h1v1h-1zM55 39h1v1h-1zM60 39h1v1h-1zM63 39h2v1h-2zM67 39h3v1h-3zM75 39h2v1h-2zM79 39h1v1h-1zM83 39h4v1h-4zM89 39h1v1h-1zM100 39h1v1h-1zM103 39h1v1h-1zM108 39h1v1h-1zM111 39h1v1h-1zM116 39h1v1h-1zM119 39h1v1h-1zM124 39h1v1h-1zM127 39h1v1h-1zM129 39h1v1h-1zM132 39h1v1h-1zM137 39h1v1h-1zM140 39h1v1h-1zM143 39h1v1h-1zM145 39h1v1h-1zM148 39h1v1h-1zM156 39h1v1h-1zM159 39h1v1h-1zM167 39h3v1h-3zM171 39h2v1h-2zM175 39h1v1h-1zM220 39h1v1h-1zM223 39h1v1h-1zM225 39h1v1h-1zM228 39h1v1h-1zM231 39h1v1h-1zM0 40h3v1h-3zM5 40h2v1h-2zM8 40h1v1h-1zM10 40h3v1h-3zM14 40h4v1h-4zM19 40h2v1h-2zM22 40h1v1h-1zM25 40h1v1h-1zM28 40h1v1h-1zM31 40h1v1h-1zM64 40h2v1h-2zM68 40h1v1h-1zM70 40h4v1h-4zM75 40h1v1h-1zM77 40h4v1h-4zM83 40h1v1h-1zM86 40h2v1h-2zM170 40h1v1h-1zM173 40h1v1h-1zM175 40h4v1h-4zM181 40h2v1h-2zM188 40h1v1h-1zM190 40h2v1h-2zM1 41h1v1h-1zM4 41h1v1h-1zM7 41h1v1h-1zM9 41h1v1h-1zM12 41h1v1h-1zM15 41h1v1h-1zM17 41h1v1h-1zM20 41h1v1h-1zM25 41h1v1h-1zM31 41h1v1h-1zM68 41h1v1h-1zM71 41h1v1h-1zM73 41h1v1h-1zM76 41h1v1h-1zM79 41h1v1h-1zM81 41h1v1h-1zM87 41h1v1h-1zM169 41h1v1h-1zM175 41h9v1h-9zM185 41h2v1h-2zM188 41h1v1h-1zM191 41h1v1h-1zM176 42h5v1h-5zM182 42h1v1h-1zM184 42h1v1h-1zM186 42h2v1h-2zM191 42h1v1h-1zM177 43h1v1h-1zM180 43h1v1h-1zM185 43h1v1h-1zM191 43h1v1h-1z"/><path class="g3" d="M235 34h1v1h-1zM232 35h1v1h-1zM234 35h1v1h-1zM41 36h1v1h-1zM45 36h1v1h-1zM53 36h1v1h-1zM55 36h1v1h-1zM94 36h1v1h-1zM97 36h2v1h-2zM118 36h1v1h-1zM124 36h1v1h-1zM152 36h1v1h-1zM158 36h1v1h-1zM161 36h1v1h-1zM216 36h1v1h-1zM220 36h1v1h-1zM223 36h1v1h-1zM225 36h1v1h-1zM234 36h1v1h-1zM42 37h1v1h-1zM46 37h1v1h-1zM92 37h1v1h-1zM101 37h1v1h-1zM107 37h1v1h-1zM112 37h1v1h-1zM116 37h1v1h-1zM130 37h3v1h-3zM136 37h2v1h-2zM141 37h1v1h-1zM144 37h1v1h-1zM148 37h1v1h-1zM152 37h1v1h-1zM156 37h1v1h-1zM162 37h2v1h-2zM167 37h1v1h-1zM217 37h1v1h-1zM228 37h1v1h-1zM9 38h1v1h-1zM13 38h1v1h-1zM23 38h1v1h-1zM33 38h2v1h-2zM36 38h2v1h-2zM55 38h1v1h-1zM64 38h1v1h-1zM75 38h2v1h-2zM80 38h1v1h-1zM82 38h1v1h-1zM102 38h1v1h-1zM104 38h1v1h-1zM112 38h1v1h-1zM114 38h2v1h-2zM119 38h1v1h-1zM133 38h1v1h-1zM143 38h1v1h-1zM151 38h1v1h-1zM154 38h1v1h-1zM162 38h1v1h-1zM171 38h1v1h-1zM173 38h1v1h-1zM217 38h1v1h-1zM221 38h1v1h-1zM227 38h1v1h-1zM11 39h1v1h-1zM16 39h1v1h-1zM22 39h1v1h-1zM27 39h1v1h-1zM71 39h1v1h-1zM81 39h1v1h-1zM95 39h1v1h-1zM105 39h1v1h-1zM121 39h1v1h-1zM151 39h1v1h-1zM153 39h1v1h-1zM170 39h1v1h-1zM173 39h2v1h-2zM3 40h2v1h-2zM9 40h1v1h-1zM13 40h1v1h-1zM18 40h1v1h-1zM21 40h1v1h-1zM69 40h1v1h-1zM81 40h1v1h-1zM84 40h1v1h-1zM174 40h1v1h-1zM180 40h1v1h-1zM185 40h1v1h-1zM23 41h1v1h-1zM28 41h1v1h-1zM172 41h1v1h-1zM190 41h1v1h-1zM183 42h1v1h-1zM188 42h1v1h-1zM190 42h1v1h-1z"/><path class="g2" d="M239 34h1v1h-1zM238 35h1v1h-1zM32 36h1v1h-1zM36 36h1v1h-1zM40 36h1v1h-1zM42 36h1v1h-1zM46 36h1v1h-1zM48 36h1v1h-1zM51 36h1v1h-1zM54 36h1v1h-1zM56 36h2v1h-2zM59 36h1v1h-1zM88 36h1v1h-1zM92 36h1v1h-1zM96 36h1v1h-1zM101 36h1v1h-1zM105 36h1v1h-1zM108 36h2v1h-2zM127 36h1v1h-1zM132 36h3v1h-3zM139 36h1v1h-1zM141 36h2v1h-2zM144 36h1v1h-1zM148 36h1v1h-1zM153 36h2v1h-2zM156 36h1v1h-1zM217 36h1v1h-1zM228 36h2v1h-2zM237 36h2v1h-2zM34 37h3v1h-3zM40 37h2v1h-2zM44 37h1v1h-1zM61 37h3v1h-3zM97 37h1v1h-1zM100 37h1v1h-1zM102 37h4v1h-4zM109 37h1v1h-1zM111 37h1v1h-1zM117 37h2v1h-2zM125 37h1v1h-1zM128 37h1v1h-1zM134 37h1v1h-1zM138 37h2v1h-2zM150 37h1v1h-1zM165 37h1v1h-1zM220 37h1v1h-1zM222 37h2v1h-2zM227 37h1v1h-1zM233 37h1v1h-1zM2 38h1v1h-1zM4 38h1v1h-1zM7 38h1v1h-1zM18 38h1v1h-1zM28 38h1v1h-1zM30 38h1v1h-1zM32 38h1v1h-1zM35 38h1v1h-1zM39 38h1v1h-1zM56 38h1v1h-1zM61 38h1v1h-1zM66 38h2v1h-2zM69 38h1v1h-1zM83 38h2v1h-2zM90 38h1v1h-1zM92 38h1v1h-1zM97 38h2v1h-2zM111 38h1v1h-1zM113 38h1v1h-1zM116 38h1v1h-1zM124 38h1v1h-1zM129 38h2v1h-2zM135 38h1v1h-1zM138 38h1v1h-1zM140 38h1v1h-1zM144 38h1v1h-1zM146 38h2v1h-2zM163 38h1v1h-1zM165 38h2v1h-2zM172 38h1v1h-1zM174 38h1v1h-1zM216 38h1v1h-1zM218 38h2v1h-2zM223 38h2v1h-2zM226 38h1v1h-1zM3 39h3v1h-3zM7 39h1v1h-1zM9 39h1v1h-1zM26 39h1v1h-1zM29 39h1v1h-1zM39 39h1v1h-1zM47 39h1v1h-1zM49 39h1v1h-1zM57 39h1v1h-1zM65 39h2v1h-2zM70 39h1v1h-1zM72 39h3v1h-3zM77 39h2v1h-2zM80 39h1v1h-1zM82 39h1v1h-1zM87 39h1v1h-1zM92 39h1v1h-1zM97 39h1v1h-1zM113 39h1v1h-1zM135 39h1v1h-1zM161 39h1v1h-1zM164 39h1v1h-1zM217 39h1v1h-1zM7 40h1v1h-1zM23 40h2v1h-2zM26 40h2v1h-2zM29 40h2v1h-2zM66 40h2v1h-2zM74 40h1v1h-1zM76 40h1v1h-1zM82 40h1v1h-1zM85 40h1v1h-1zM168 40h2v1h-2zM171 40h2v1h-2zM179 40h1v1h-1zM183 40h2v1h-2zM186 40h2v1h-2zM189 40h1v1h-1zM65 41h1v1h-1zM84 41h1v1h-1zM184 41h1v1h-1zM187 41h1v1h-1zM189 41h1v1h-1zM181 42h1v1h-1zM185 42h1v1h-1zM189 42h1v1h-1zM183 43h1v1h-1zM188 43h1v1h-1z"/><path class="w1" d="M192 36h8v1h-8zM203 36h8v1h-8zM214 36h2v1h-2zM192 37h24v1h-24zM192 38h24v1h-24zM194 39h8v1h-8zM205 39h8v1h-8zM192 40h24v1h-24zM192 41h24v1h-24zM192 42h1v1h-1zM196 42h8v1h-8zM207 42h8v1h-8z"/><path class="w2" d="M200 36h3v1h-3zM211 36h3v1h-3zM192 39h2v1h-2zM202 39h3v1h-3zM213 39h3v1h-3zM193 42h3v1h-3zM204 42h3v1h-3zM215 42h1v1h-1z"/><path class="d1" d="M232 37h1v1h-1zM234 37h2v1h-2zM238 37h1v1h-1zM233 38h2v1h-2zM236 38h4v1h-4zM32 39h1v1h-1zM34 39h2v1h-2zM37 39h2v1h-2zM40 39h1v1h-1zM42 39h1v1h-1zM45 39h1v1h-1zM50 39h2v1h-2zM53 39h1v1h-1zM56 39h1v1h-1zM58 39h2v1h-2zM61 39h2v1h-2zM90 39h1v1h-1zM93 39h2v1h-2zM101 39h2v1h-2zM104 39h1v1h-1zM106 39h1v1h-1zM109 39h2v1h-2zM112 39h1v1h-1zM114 39h1v1h-1zM117 39h2v1h-2zM120 39h1v1h-1zM122 39h2v1h-2zM125 39h2v1h-2zM128 39h1v1h-1zM130 39h1v1h-1zM133 39h2v1h-2zM136 39h1v1h-1zM138 39h1v1h-1zM142 39h1v1h-1zM146 39h1v1h-1zM149 39h2v1h-2zM154 39h2v1h-2zM158 39h1v1h-1zM160 39h1v1h-1zM162 39h2v1h-2zM165 39h2v1h-2zM219 39h1v1h-1zM224 39h1v1h-1zM226 39h2v1h-2zM229 39h1v1h-1zM232 39h1v1h-1zM234 39h1v1h-1zM236 39h1v1h-1zM238 39h2v1h-2zM32 40h1v1h-1zM34 40h2v1h-2zM42 40h1v1h-1zM45 40h2v1h-2zM49 40h1v1h-1zM51 40h5v1h-5zM57 40h2v1h-2zM61 40h3v1h-3zM88 40h4v1h-4zM95 40h5v1h-5zM101 40h7v1h-7zM109 40h6v1h-6zM117 40h2v1h-2zM120 40h5v1h-5zM126 40h1v1h-1zM130 40h1v1h-1zM132 40h5v1h-5zM138 40h9v1h-9zM148 40h3v1h-3zM152 40h11v1h-11zM164 40h2v1h-2zM218 40h4v1h-4zM223 40h1v1h-1zM226 40h1v1h-1zM228 40h1v1h-1zM230 40h1v1h-1zM232 40h7v1h-7zM0 41h1v1h-1zM2 41h1v1h-1zM6 41h1v1h-1zM8 41h1v1h-1zM10 41h2v1h-2zM14 41h1v1h-1zM16 41h1v1h-1zM19 41h1v1h-1zM22 41h1v1h-1zM24 41h1v1h-1zM27 41h1v1h-1zM29 41h2v1h-2zM33 41h3v1h-3zM37 41h1v1h-1zM39 41h1v1h-1zM42 41h4v1h-4zM47 41h4v1h-4zM52 41h2v1h-2zM55 41h3v1h-3zM59 41h4v1h-4zM64 41h1v1h-1zM66 41h2v1h-2zM80 41h1v1h-1zM83 41h1v1h-1zM85 41h1v1h-1zM88 41h4v1h-4zM93 41h3v1h-3zM98 41h1v1h-1zM100 41h1v1h-1zM102 41h2v1h-2zM106 41h3v1h-3zM110 41h7v1h-7zM118 41h3v1h-3zM123 41h1v1h-1zM126 41h1v1h-1zM128 41h1v1h-1zM130 41h4v1h-4zM135 41h1v1h-1zM139 41h5v1h-5zM145 41h1v1h-1zM148 41h1v1h-1zM150 41h1v1h-1zM152 41h3v1h-3zM156 41h7v1h-7zM164 41h5v1h-5zM171 41h1v1h-1zM173 41h2v1h-2zM217 41h9v1h-9zM227 41h2v1h-2zM233 41h7v1h-7zM0 42h4v1h-4zM8 42h4v1h-4zM13 42h5v1h-5zM21 42h1v1h-1zM23 42h2v1h-2zM26 42h1v1h-1zM28 42h5v1h-5zM35 42h7v1h-7zM43 42h3v1h-3zM47 42h3v1h-3zM51 42h1v1h-1zM53 42h6v1h-6zM60 42h1v1h-1zM62 42h1v1h-1zM64 42h5v1h-5zM70 42h1v1h-1zM72 42h3v1h-3zM76 42h2v1h-2zM79 42h3v1h-3zM83 42h3v1h-3zM87 42h4v1h-4zM93 42h1v1h-1zM97 42h5v1h-5zM103 42h3v1h-3zM108 42h2v1h-2zM111 42h2v1h-2zM115 42h3v1h-3zM119 42h6v1h-6zM126 42h1v1h-1zM128 42h5v1h-5zM135 42h8v1h-8zM144 42h2v1h-2zM147 42h7v1h-7zM156 42h3v1h-3zM160 42h4v1h-4zM166 42h6v1h-6zM173 42h2v1h-2zM216 42h4v1h-4zM221 42h1v1h-1zM226 42h2v1h-2zM229 42h2v1h-2zM232 42h1v1h-1zM234 42h3v1h-3zM1 43h2v1h-2zM5 43h8v1h-8zM15 43h5v1h-5zM21 43h1v1h-1zM23 43h2v1h-2zM26 43h1v1h-1zM28 43h2v1h-2zM34 43h2v1h-2zM37 43h3v1h-3zM41 43h4v1h-4zM47 43h3v1h-3zM51 43h5v1h-5zM58 43h5v1h-5zM64 43h2v1h-2zM67 43h2v1h-2zM70 43h2v1h-2zM75 43h4v1h-4zM80 43h7v1h-7zM89 43h1v1h-1zM91 43h5v1h-5zM97 43h1v1h-1zM99 43h3v1h-3zM103 43h5v1h-5zM109 43h2v1h-2zM112 43h1v1h-1zM115 43h1v1h-1zM117 43h1v1h-1zM123 43h3v1h-3zM128 43h2v1h-2zM131 43h2v1h-2zM135 43h7v1h-7zM144 43h2v1h-2zM148 43h2v1h-2zM151 43h1v1h-1zM156 43h1v1h-1zM159 43h2v1h-2zM163 43h3v1h-3zM167 43h1v1h-1zM170 43h2v1h-2zM175 43h1v1h-1zM179 43h1v1h-1zM181 43h1v1h-1zM184 43h1v1h-1zM186 43h2v1h-2zM189 43h2v1h-2zM216 43h1v1h-1zM218 43h1v1h-1zM220 43h3v1h-3zM224 43h1v1h-1zM226 43h3v1h-3zM231 43h7v1h-7zM239 43h1v1h-1zM1 44h4v1h-4zM6 44h1v1h-1zM8 44h1v1h-1zM10 44h2v1h-2zM13 44h1v1h-1zM16 44h1v1h-1zM18 44h5v1h-5zM24 44h2v1h-2zM27 44h2v1h-2zM30 44h1v1h-1zM32 44h1v1h-1zM35 44h3v1h-3zM40 44h8v1h-8zM51 44h2v1h-2zM54 44h4v1h-4zM59 44h2v1h-2zM63 44h4v1h-4zM68 44h1v1h-1zM70 44h2v1h-2zM74 44h1v1h-1zM77 44h1v1h-1zM79 44h1v1h-1zM81 44h6v1h-6zM89 44h9v1h-9zM100 44h1v1h-1zM102 44h1v1h-1zM104 44h1v1h-1zM106 44h1v1h-1zM108 44h1v1h-1zM111 44h1v1h-1zM114 44h2v1h-2zM117 44h5v1h-5zM123 44h1v1h-1zM126 44h1v1h-1zM128 44h1v1h-1zM130 44h5v1h-5zM136 44h2v1h-2zM139 44h4v1h-4zM144 44h4v1h-4zM149 44h3v1h-3zM153 44h5v1h-5zM159 44h15v1h-15zM175 44h5v1h-5zM181 44h9v1h-9zM191 44h1v1h-1zM216 44h2v1h-2zM220 44h3v1h-3zM225 44h2v1h-2zM228 44h6v1h-6zM236 44h4v1h-4zM0 45h2v1h-2zM3 45h4v1h-4zM13 45h3v1h-3zM17 45h4v1h-4zM22 45h2v1h-2zM25 45h1v1h-1zM27 45h4v1h-4zM33 45h1v1h-1zM36 45h1v1h-1zM41 45h2v1h-2zM44 45h1v1h-1zM46 45h2v1h-2zM50 45h8v1h-8zM60 45h3v1h-3zM66 45h8v1h-8zM76 45h5v1h-5zM82 45h3v1h-3zM87 45h2v1h-2zM90 45h2v1h-2zM94 45h1v1h-1zM99 45h1v1h-1zM102 45h3v1h-3zM106 45h1v1h-1zM110 45h1v1h-1zM115 45h2v1h-2zM118 45h6v1h-6zM125 45h1v1h-1zM127 45h2v1h-2zM131 45h6v1h-6zM138 45h2v1h-2zM142 45h2v1h-2zM145 45h3v1h-3zM149 45h2v1h-2zM152 45h6v1h-6zM160 45h2v1h-2zM163 45h6v1h-6zM171 45h4v1h-4zM176 45h2v1h-2zM180 45h1v1h-1zM183 45h1v1h-1zM186 45h2v1h-2zM189 45h3v1h-3zM216 45h2v1h-2zM220 45h6v1h-6zM228 45h3v1h-3zM232 45h2v1h-2zM235 45h1v1h-1zM239 45h1v1h-1zM0 46h1v1h-1zM2 46h1v1h-1zM4 46h5v1h-5zM10 46h1v1h-1zM12 46h1v1h-1zM14 46h1v1h-1zM16 46h9v1h-9zM27 46h2v1h-2zM31 46h2v1h-2zM34 46h3v1h-3zM40 46h2v1h-2zM45 46h5v1h-5zM52 46h2v1h-2zM57 46h3v1h-3zM61 46h6v1h-6zM69 46h1v1h-1zM71 46h2v1h-2zM75 46h6v1h-6zM82 46h1v1h-1zM86 46h3v1h-3zM92 46h1v1h-1zM94 46h2v1h-2zM97 46h1v1h-1zM99 46h2v1h-2zM102 46h2v1h-2zM107 46h5v1h-5zM113 46h8v1h-8zM123 46h4v1h-4zM128 46h1v1h-1zM133 46h5v1h-5zM139 46h3v1h-3zM145 46h4v1h-4zM150 46h1v1h-1zM152 46h2v1h-2zM156 46h4v1h-4zM161 46h8v1h-8zM171 46h2v1h-2zM174 46h16v1h-16zM191 46h1v1h-1zM216 46h2v1h-2zM219 46h9v1h-9zM229 46h2v1h-2zM232 46h3v1h-3zM236 46h4v1h-4zM0 47h4v1h-4zM5 47h1v1h-1zM7 47h3v1h-3zM11 47h1v1h-1zM13 47h3v1h-3zM18 47h1v1h-1zM20 47h3v1h-3zM24 47h2v1h-2zM27 47h2v1h-2zM30 47h6v1h-6zM38 47h2v1h-2zM41 47h1v1h-1zM43 47h5v1h-5zM49 47h2v1h-2zM53 47h7v1h-7zM62 47h6v1h-6zM69 47h2v1h-2zM72 47h3v1h-3zM78 47h3v1h-3zM82 47h1v1h-1zM84 47h1v1h-1zM86 47h1v1h-1zM89 47h3v1h-3zM93 47h6v1h-6zM103 47h1v1h-1zM109 47h2v1h-2zM113 47h7v1h-7zM121 47h3v1h-3zM125 47h2v1h-2zM128 47h1v1h-1zM130 47h2v1h-2zM133 47h2v1h-2zM136 47h8v1h-8zM145 47h3v1h-3zM149 47h1v1h-1zM151 47h2v1h-2zM154 47h2v1h-2zM157 47h1v1h-1zM159 47h1v1h-1zM161 47h2v1h-2zM164 47h2v1h-2zM167 47h1v1h-1zM169 47h2v1h-2zM172 47h3v1h-3zM176 47h1v1h-1zM178 47h4v1h-4zM183 47h5v1h-5zM189 47h2v1h-2zM216 47h7v1h-7zM224 47h1v1h-1zM226 47h7v1h-7zM234 47h2v1h-2zM237 47h1v1h-1zM239 47h1v1h-1zM0 48h5v1h-5zM7 48h7v1h-7zM15 48h3v1h-3zM19 48h4v1h-4zM24 48h2v1h-2zM27 48h10v1h-10zM38 48h2v1h-2zM41 48h2v1h-2zM46 48h3v1h-3zM50 48h3v1h-3zM54 48h9v1h-9zM64 48h3v1h-3zM68 48h1v1h-1zM71 48h1v1h-1zM73 48h3v1h-3zM77 48h2v1h-2zM80 48h1v1h-1zM82 48h6v1h-6zM89 48h15v1h-15zM105 48h12v1h-12zM118 48h2v1h-2zM121 48h3v1h-3zM125 48h2v1h-2zM128 48h1v1h-1zM130 48h2v1h-2zM134 48h2v1h-2zM137 48h2v1h-2zM141 48h3v1h-3zM146 48h5v1h-5zM152 48h6v1h-6zM159 48h7v1h-7zM167 48h1v1h-1zM169 48h1v1h-1zM171 48h7v1h-7zM179 48h3v1h-3zM183 48h1v1h-1zM185 48h6v1h-6zM216 48h1v1h-1zM218 48h10v1h-10zM229 48h1v1h-1zM231 48h2v1h-2zM236 48h3v1h-3zM0 49h14v1h-14zM16 49h2v1h-2zM20 49h3v1h-3zM24 49h5v1h-5zM36 49h2v1h-2zM41 49h8v1h-8zM50 49h3v1h-3zM56 49h4v1h-4zM61 49h1v1h-1zM63 49h1v1h-1zM65 49h1v1h-1zM68 49h2v1h-2zM71 49h4v1h-4zM76 49h5v1h-5zM82 49h2v1h-2zM85 49h13v1h-13zM99 49h2v1h-2zM102 49h3v1h-3zM108 49h1v1h-1zM113 49h1v1h-1zM115 49h6v1h-6zM122 49h1v1h-1zM125 49h20v1h-20zM147 49h1v1h-1zM149 49h2v1h-2zM152 49h1v1h-1zM154 49h4v1h-4zM159 49h3v1h-3zM163 49h6v1h-6zM171 49h5v1h-5zM177 49h3v1h-3zM182 49h1v1h-1zM186 49h1v1h-1zM190 49h1v1h-1zM217 49h8v1h-8zM226 49h1v1h-1zM229 49h4v1h-4zM239 49h1v1h-1z"/><path class="d2" d="M237 37h1v1h-1zM235 38h1v1h-1zM46 39h1v1h-1zM48 39h1v1h-1zM88 39h1v1h-1zM91 39h1v1h-1zM96 39h1v1h-1zM98 39h2v1h-2zM107 39h1v1h-1zM115 39h1v1h-1zM131 39h1v1h-1zM139 39h1v1h-1zM147 39h1v1h-1zM152 39h1v1h-1zM157 39h1v1h-1zM216 39h1v1h-1zM218 39h1v1h-1zM222 39h1v1h-1zM233 39h1v1h-1zM235 39h1v1h-1zM237 39h1v1h-1zM36 40h1v1h-1zM38 40h1v1h-1zM40 40h1v1h-1zM44 40h1v1h-1zM47 40h1v1h-1zM50 40h1v1h-1zM56 40h1v1h-1zM60 40h1v1h-1zM94 40h1v1h-1zM100 40h1v1h-1zM108 40h1v1h-1zM115 40h2v1h-2zM119 40h1v1h-1zM125 40h1v1h-1zM129 40h1v1h-1zM131 40h1v1h-1zM151 40h1v1h-1zM163 40h1v1h-1zM166 40h2v1h-2zM217 40h1v1h-1zM222 40h1v1h-1zM224 40h2v1h-2zM227 40h1v1h-1zM229 40h1v1h-1zM239 40h1v1h-1zM3 41h1v1h-1zM5 41h1v1h-1zM13 41h1v1h-1zM21 41h1v1h-1zM26 41h1v1h-1zM32 41h1v1h-1zM40 41h2v1h-2zM69 41h2v1h-2zM74 41h2v1h-2zM77 41h2v1h-2zM82 41h1v1h-1zM86 41h1v1h-1zM99 41h1v1h-1zM105 41h1v1h-1zM121 41h2v1h-2zM129 41h1v1h-1zM137 41h2v1h-2zM146 41h2v1h-2zM151 41h1v1h-1zM163 41h1v1h-1zM216 41h1v1h-1zM226 41h1v1h-1zM229 41h1v1h-1zM231 41h2v1h-2zM6 42h2v1h-2zM12 42h1v1h-1zM20 42h1v1h-1zM25 42h1v1h-1zM27 42h1v1h-1zM33 42h1v1h-1zM42 42h1v1h-1zM46 42h1v1h-1zM50 42h1v1h-1zM52 42h1v1h-1zM59 42h1v1h-1zM63 42h1v1h-1zM75 42h1v1h-1zM78 42h1v1h-1zM91 42h1v1h-1zM94 42h3v1h-3zM107 42h1v1h-1zM118 42h1v1h-1zM127 42h1v1h-1zM133 42h1v1h-1zM143 42h1v1h-1zM154 42h2v1h-2zM164 42h2v1h-2zM172 42h1v1h-1zM175 42h1v1h-1zM220 42h1v1h-1zM224 42h2v1h-2zM228 42h1v1h-1zM237 42h2v1h-2zM0 43h1v1h-1zM3 43h2v1h-2zM13 43h2v1h-2zM20 43h1v1h-1zM30 43h1v1h-1zM32 43h2v1h-2zM36 43h1v1h-1zM40 43h1v1h-1zM45 43h1v1h-1zM50 43h1v1h-1zM57 43h1v1h-1zM63 43h1v1h-1zM66 43h1v1h-1zM69 43h1v1h-1zM74 43h1v1h-1zM79 43h1v1h-1zM87 43h2v1h-2zM90 43h1v1h-1zM96 43h1v1h-1zM98 43h1v1h-1zM102 43h1v1h-1zM111 43h1v1h-1zM113 43h2v1h-2zM116 43h1v1h-1zM119 43h3v1h-3zM130 43h1v1h-1zM133 43h1v1h-1zM142 43h2v1h-2zM146 43h2v1h-2zM150 43h1v1h-1zM152 43h1v1h-1zM154 43h2v1h-2zM157 43h2v1h-2zM161 43h2v1h-2zM172 43h3v1h-3zM182 43h1v1h-1zM219 43h1v1h-1zM223 43h1v1h-1zM225 43h1v1h-1zM230 43h1v1h-1zM5 44h1v1h-1zM7 44h1v1h-1zM12 44h1v1h-1zM15 44h1v1h-1zM23 44h1v1h-1zM26 44h1v1h-1zM29 44h1v1h-1zM31 44h1v1h-1zM33 44h2v1h-2zM38 44h1v1h-1zM53 44h1v1h-1zM58 44h1v1h-1zM61 44h1v1h-1zM67 44h1v1h-1zM69 44h1v1h-1zM76 44h1v1h-1zM78 44h1v1h-1zM80 44h1v1h-1zM88 44h1v1h-1zM98 44h1v1h-1zM101 44h1v1h-1zM105 44h1v1h-1zM109 44h1v1h-1zM113 44h1v1h-1zM116 44h1v1h-1zM122 44h1v1h-1zM125 44h1v1h-1zM127 44h1v1h-1zM135 44h1v1h-1zM138 44h1v1h-1zM143 44h1v1h-1zM148 44h1v1h-1zM152 44h1v1h-1zM174 44h1v1h-1zM180 44h1v1h-1zM190 44h1v1h-1zM219 44h1v1h-1zM223 44h1v1h-1zM227 44h1v1h-1zM234 44h2v1h-2zM2 45h1v1h-1zM7 45h2v1h-2zM10 45h3v1h-3zM21 45h1v1h-1zM24 45h1v1h-1zM31 45h2v1h-2zM34 45h1v1h-1zM38 45h3v1h-3zM43 45h1v1h-1zM45 45h1v1h-1zM49 45h1v1h-1zM58 45h1v1h-1zM63 45h2v1h-2zM74 45h2v1h-2zM85 45h1v1h-1zM89 45h1v1h-1zM93 45h1v1h-1zM95 45h1v1h-1zM97 45h1v1h-1zM101 45h1v1h-1zM107 45h3v1h-3zM112 45h1v1h-1zM126 45h1v1h-1zM129 45h2v1h-2zM141 45h1v1h-1zM151 45h1v1h-1zM158 45h1v1h-1zM162 45h1v1h-1zM169 45h1v1h-1zM175 45h1v1h-1zM178 45h1v1h-1zM181 45h2v1h-2zM188 45h1v1h-1zM219 45h1v1h-1zM227 45h1v1h-1zM234 45h1v1h-1zM237 45h1v1h-1zM1 46h1v1h-1zM11 46h1v1h-1zM15 46h1v1h-1zM25 46h2v1h-2zM30 46h1v1h-1zM33 46h1v1h-1zM37 46h1v1h-1zM39 46h1v1h-1zM54 46h2v1h-2zM60 46h1v1h-1zM68 46h1v1h-1zM70 46h1v1h-1zM73 46h1v1h-1zM81 46h1v1h-1zM83 46h3v1h-3zM89 46h1v1h-1zM91 46h1v1h-1zM96 46h1v1h-1zM101 46h1v1h-1zM105 46h2v1h-2zM112 46h1v1h-1zM121 46h1v1h-1zM127 46h1v1h-1zM129 46h1v1h-1zM131 46h2v1h-2zM144 46h1v1h-1zM160 46h1v1h-1zM170 46h1v1h-1zM218 46h1v1h-1zM228 46h1v1h-1zM235 46h1v1h-1zM6 47h1v1h-1zM10 47h1v1h-1zM12 47h1v1h-1zM16 47h1v1h-1zM19 47h1v1h-1zM26 47h1v1h-1zM37 47h1v1h-1zM48 47h1v1h-1zM51 47h2v1h-2zM60 47h2v1h-2zM71 47h1v1h-1zM76 47h1v1h-1zM81 47h1v1h-1zM83 47h1v1h-1zM87 47h2v1h-2zM99 47h1v1h-1zM105 47h1v1h-1zM107 47h2v1h-2zM111 47h2v1h-2zM124 47h1v1h-1zM132 47h1v1h-1zM135 47h1v1h-1zM148 47h1v1h-1zM156 47h1v1h-1zM158 47h1v1h-1zM163 47h1v1h-1zM171 47h1v1h-1zM177 47h1v1h-1zM188 47h1v1h-1zM191 47h1v1h-1zM223 47h1v1h-1zM225 47h1v1h-1zM233 47h1v1h-1zM236 47h1v1h-1zM238 47h1v1h-1zM5 48h1v1h-1zM14 48h1v1h-1zM18 48h1v1h-1zM23 48h1v1h-1zM26 48h1v1h-1zM40 48h1v1h-1zM43 48h3v1h-3zM49 48h1v1h-1zM63 48h1v1h-1zM69 48h2v1h-2zM76 48h1v1h-1zM79 48h1v1h-1zM81 48h1v1h-1zM88 48h1v1h-1zM120 48h1v1h-1zM139 48h2v1h-2zM144 48h1v1h-1zM151 48h1v1h-1zM158 48h1v1h-1zM168 48h1v1h-1zM170 48h1v1h-1zM178 48h1v1h-1zM184 48h1v1h-1zM191 48h1v1h-1zM217 48h1v1h-1zM228 48h1v1h-1zM230 48h1v1h-1zM234 48h1v1h-1zM239 48h1v1h-1zM14 49h2v1h-2zM18 49h1v1h-1zM23 49h1v1h-1zM29 49h2v1h-2zM33 49h1v1h-1zM35 49h1v1h-1zM39 49h2v1h-2zM53 49h3v1h-3zM64 49h1v1h-1zM75 49h1v1h-1zM84 49h1v1h-1zM98 49h1v1h-1zM106 49h1v1h-1zM109 49h2v1h-2zM112 49h1v1h-1zM123 49h1v1h-1zM145 49h1v1h-1zM148 49h1v1h-1zM153 49h1v1h-1zM169 49h1v1h-1zM176 49h1v1h-1zM181 49h1v1h-1zM184 49h2v1h-2zM187 49h1v1h-1zM189 49h1v1h-1zM225 49h1v1h-1zM228 49h1v1h-1zM234 49h5v1h-5z"/><path class="d3" d="M232 38h1v1h-1zM43 39h1v1h-1zM54 39h1v1h-1zM141 39h1v1h-1zM144 39h1v1h-1zM221 39h1v1h-1zM230 39h1v1h-1zM33 40h1v1h-1zM37 40h1v1h-1zM39 40h1v1h-1zM41 40h1v1h-1zM43 40h1v1h-1zM48 40h1v1h-1zM59 40h1v1h-1zM92 40h2v1h-2zM127 40h2v1h-2zM137 40h1v1h-1zM147 40h1v1h-1zM216 40h1v1h-1zM231 40h1v1h-1zM18 41h1v1h-1zM36 41h1v1h-1zM38 41h1v1h-1zM46 41h1v1h-1zM51 41h1v1h-1zM54 41h1v1h-1zM58 41h1v1h-1zM63 41h1v1h-1zM72 41h1v1h-1zM92 41h1v1h-1zM96 41h2v1h-2zM101 41h1v1h-1zM104 41h1v1h-1zM109 41h1v1h-1zM117 41h1v1h-1zM124 41h2v1h-2zM127 41h1v1h-1zM134 41h1v1h-1zM136 41h1v1h-1zM144 41h1v1h-1zM149 41h1v1h-1zM155 41h1v1h-1zM170 41h1v1h-1zM230 41h1v1h-1zM4 42h2v1h-2zM18 42h2v1h-2zM22 42h1v1h-1zM34 42h1v1h-1zM61 42h1v1h-1zM69 42h1v1h-1zM71 42h1v1h-1zM82 42h1v1h-1zM86 42h1v1h-1zM92 42h1v1h-1zM102 42h1v1h-1zM106 42h1v1h-1zM110 42h1v1h-1zM113 42h2v1h-2zM125 42h1v1h-1zM134 42h1v1h-1zM146 42h1v1h-1zM159 42h1v1h-1zM222 42h2v1h-2zM231 42h1v1h-1zM233 42h1v1h-1zM239 42h1v1h-1zM22 43h1v1h-1zM25 43h1v1h-1zM27 43h1v1h-1zM31 43h1v1h-1zM46 43h1v1h-1zM56 43h1v1h-1zM72 43h2v1h-2zM108 43h1v1h-1zM118 43h1v1h-1zM122 43h1v1h-1zM126 43h2v1h-2zM134 43h1v1h-1zM153 43h1v1h-1zM166 43h1v1h-1zM168 43h2v1h-2zM176 43h1v1h-1zM178 43h1v1h-1zM217 43h1v1h-1zM229 43h1v1h-1zM238 43h1v1h-1zM0 44h1v1h-1zM9 44h1v1h-1zM14 44h1v1h-1zM17 44h1v1h-1zM39 44h1v1h-1zM48 44h3v1h-3zM62 44h1v1h-1zM72 44h2v1h-2zM75 44h1v1h-1zM87 44h1v1h-1zM99 44h1v1h-1zM103 44h1v1h-1zM107 44h1v1h-1zM110 44h1v1h-1zM112 44h1v1h-1zM124 44h1v1h-1zM129 44h1v1h-1zM158 44h1v1h-1zM218 44h1v1h-1zM224 44h1v1h-1zM9 45h1v1h-1zM16 45h1v1h-1zM26 45h1v1h-1zM35 45h1v1h-1zM37 45h1v1h-1zM48 45h1v1h-1zM59 45h1v1h-1zM65 45h1v1h-1zM81 45h1v1h-1zM86 45h1v1h-1zM92 45h1v1h-1zM96 45h1v1h-1zM98 45h1v1h-1zM100 45h1v1h-1zM105 45h1v1h-1zM111 45h1v1h-1zM113 45h2v1h-2zM117 45h1v1h-1zM124 45h1v1h-1zM137 45h1v1h-1zM140 45h1v1h-1zM144 45h1v1h-1zM148 45h1v1h-1zM159 45h1v1h-1zM170 45h1v1h-1zM179 45h1v1h-1zM184 45h2v1h-2zM218 45h1v1h-1zM226 45h1v1h-1zM231 45h1v1h-1zM236 45h1v1h-1zM238 45h1v1h-1zM3 46h1v1h-1zM9 46h1v1h-1zM13 46h1v1h-1zM29 46h1v1h-1zM38 46h1v1h-1zM42 46h3v1h-3zM50 46h2v1h-2zM56 46h1v1h-1zM67 46h1v1h-1zM74 46h1v1h-1zM90 46h1v1h-1zM93 46h1v1h-1zM98 46h1v1h-1zM104 46h1v1h-1zM122 46h1v1h-1zM130 46h1v1h-1zM138 46h1v1h-1zM142 46h2v1h-2zM149 46h1v1h-1zM151 46h1v1h-1zM154 46h2v1h-2zM169 46h1v1h-1zM173 46h1v1h-1zM190 46h1v1h-1zM231 46h1v1h-1zM4 47h1v1h-1zM17 47h1v1h-1zM23 47h1v1h-1zM29 47h1v1h-1zM36 47h1v1h-1zM40 47h1v1h-1zM42 47h1v1h-1zM68 47h1v1h-1zM75 47h1v1h-1zM77 47h1v1h-1zM85 47h1v1h-1zM92 47h1v1h-1zM100 47h3v1h-3zM104 47h1v1h-1zM106 47h1v1h-1zM120 47h1v1h-1zM127 47h1v1h-1zM129 47h1v1h-1zM144 47h1v1h-1zM150 47h1v1h-1zM153 47h1v1h-1zM160 47h1v1h-1zM166 47h1v1h-1zM168 47h1v1h-1zM175 47h1v1h-1zM182 47h1v1h-1zM6 48h1v1h-1zM37 48h1v1h-1zM53 48h1v1h-1zM67 48h1v1h-1zM72 48h1v1h-1zM104 48h1v1h-1zM117 48h1v1h-1zM124 48h1v1h-1zM127 48h1v1h-1zM129 48h1v1h-1zM132 48h2v1h-2zM136 48h1v1h-1zM145 48h1v1h-1zM166 48h1v1h-1zM182 48h1v1h-1zM233 48h1v1h-1zM235 48h1v1h-1zM19 49h1v1h-1zM31 49h2v1h-2zM34 49h1v1h-1zM38 49h1v1h-1zM49 49h1v1h-1zM60 49h1v1h-1zM62 49h1v1h-1zM66 49h2v1h-2zM70 49h1v1h-1zM81 49h1v1h-1zM101 49h1v1h-1zM105 49h1v1h-1zM107 49h1v1h-1zM111 49h1v1h-1zM114 49h1v1h-1zM121 49h1v1h-1zM124 49h1v1h-1zM146 49h1v1h-1zM151 49h1v1h-1zM158 49h1v1h-1zM162 49h1v1h-1zM170 49h1v1h-1zM180 49h1v1h-1zM183 49h1v1h-1zM188 49h1v1h-1zM191 49h1v1h-1zM216 49h1v1h-1zM227 49h1v1h-1zM233 49h1v1h-1z"/></svg><div class="in"><h1>設備照片排版</h1><button type="button" id="mode" aria-pressed="false">夜晚</button></div></div>
+<header><div class="in">
+<button class="main" id="pick" type="button">加入照片</button><button id="save" type="button">下載 Word</button>
 <input id="files" type="file" accept="image/*" multiple hidden></div></header>
-<main><div class="in">
-<section id="case" aria-label="案子"><div class="row"><label class="f">目前的案子<select id="cases"></select></label>
-<label class="f">案子名稱<input id="cname" maxlength="60" autocomplete="off"></label>
-<button class="quiet" id="cnew" type="button">新增案子</button><button class="quiet" id="cin" type="button" aria-expanded="false" aria-controls="resume">接續上次進度</button><button class="quiet" id="cout" type="button">儲存進度檔</button><button class="quiet" id="cdel" type="button">刪除案子</button></div>
-<p class="tip" id="saved">正在讀取</p>
-<div id="resume" hidden><h2>接續上次進度</h2><p>選一個案子，網頁會恢復上次的照片、說明、分類和排列，可以接著編輯。</p><ul id="list"></ul><div class="row"><button class="quiet" id="cpick" type="button">選擇進度檔</button><button class="quiet" id="cshut" type="button">關閉</button></div><p class="tip">換電腦或同事交接時，才需要選擇進度檔（檔名結尾是 .fire）。下載的 Word 檔是成品，不能用來接續。</p></div><input id="cfile" type="file" hidden></section>
-<div class="row tools"><label class="f">新增系統<input id="newsys" list="names" maxlength="30" placeholder="例如：排煙設備" autocomplete="off"></label>
-<button class="quiet" id="addsys" type="button">新增</button>
-<button class="quiet" id="clear" type="button">清除全部照片</button>
-<button class="quiet" id="forget" type="button">清除學習紀錄</button>
-<label class="chk"><input id="split" type="checkbox" checked>Word 中每個系統從新的一頁開始</label></div>
-<p class="tip">拖曳照片可放到任何一格，也可以先點照片、再點要放的格子。格子裡已有照片時，兩張會對調。手機請按住照片再拖。</p>
-<div id="msg" role="status"></div><div id="sheets"></div></div></main>
-<footer><div class="in">每個案子會自動儲存在這台裝置的瀏覽器，改天用同一個瀏覽器打開就能接著做。清除瀏覽資料會一併刪掉案子，有些瀏覽器（例如 Safari）太久沒打開也會清掉，所以重要的案子請按「儲存進度檔」備份；換電腦或交給別人時，在網站按「接續上次進度」選這個檔案。使用共用電腦時，完成後請按「刪除案子」。<br>自動分類可能會認錯，下載前請逐張確認。你把照片移到正確的系統，或下載 Word 之後，網站會記住這些照片的特徵，下次分類更準；紀錄只存在這台裝置。</div></footer>
-<div id="hold" role="status" hidden><span>已選取照片，請點要放的格子</span><button type="button" id="drop">取消</button></div>
+<main class="in">
+<aside aria-label="案子和設定">
+<section id="case" aria-label="案子">
+<div class="head"><label class="f">案子名稱<input id="cname" maxlength="60" autocomplete="off"></label><p id="sum" role="status"></p><p id="saved">正在讀取</p></div>
+<div class="switch"><label class="f">切換案子<select id="cases"></select></label></div>
+<div class="keys"><button id="cnew" type="button">新增案子</button><button id="cin" type="button" aria-expanded="false" aria-controls="resume">接續上次進度</button><button id="cout" type="button">儲存進度檔</button><button id="cdel" type="button">刪除案子</button></div>
+<div id="resume" hidden><h2>接續上次進度</h2><p>選一個案子，網頁會恢復上次的照片、說明、分類和排列，可以接著編輯。</p><ul id="list"></ul><div class="row"><button id="cpick" type="button">選擇進度檔</button><button id="cshut" type="button">關閉</button></div><p>換電腦或同事交接時，才需要選擇進度檔（檔名結尾是 .fire）。下載的 Word 檔是成品，不能用來接續。</p></div><input id="cfile" type="file" hidden></section>
+<details class="fold" id="opts"><summary>照片和 Word 設定<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="opts">
+<label class="f">新照片加入到<select id="to"></select></label>
+<label class="f">Word 檔名<input id="fname" value="設備照片" maxlength="60" autocomplete="off"></label>
+<label class="chk"><input id="split" type="checkbox" checked>Word 中每個系統從新的一頁開始</label>
+<div class="row"><button id="clear" type="button">清除全部照片</button><button id="forget" type="button">清除學習紀錄</button></div></div></details>
+</aside>
+<div id="desk"><p class="lead" id="lead">拖曳照片可放到任何一格，也可以先點照片、再點要放的格子。格子裡已有照片時，兩張會對調。手機請按住照片再拖。</p>
+<div id="sheets"></div>
+<div class="addrow"><label class="f">新增系統<input id="newsys" list="names" maxlength="30" placeholder="例如：排煙設備" autocomplete="off"></label><button id="addsys" type="button">新增</button></div></div>
+</main>
+<footer><div class="in">
+<section><h2>自動儲存</h2><p>每個案子會自動儲存在這台裝置的瀏覽器，改天用同一個瀏覽器打開就能接著做。照片只在你的瀏覽器裡處理，不會上傳。使用共用電腦時，完成後請按「刪除案子」。</p></section>
+<section><h2>備份和交接</h2><p>清除瀏覽資料會一併刪掉案子，有些瀏覽器（例如 Safari）太久沒打開也會清掉，所以重要的案子請按「儲存進度檔」備份；換電腦或交給別人時，在網站按「接續上次進度」選這個檔案。</p></section>
+<section><h2>自動分類</h2><p id="about">自動分類可能會認錯，下載前請逐張確認。你把照片移到正確的系統，或下載 Word 之後，網站會記住這些照片的特徵，下次分類更準；紀錄只存在這台裝置。</p></section>
+</div></footer>
+<div id="float"><div id="msg" role="status"></div><div id="hold" role="status" hidden><span>已選取照片，請點要放的格子</span><button type="button" id="drop">取消</button></div></div>
 <datalist id="names"></datalist>
 <script>
 {
@@ -100,7 +273,7 @@ const pids=new WeakMap,pid=b=>{let p=pids.get(b);if(!p)pids.set(b,p=rid());retur
 const tx=(mode,fn)=>new Promise((r,x)=>{const t=db.transaction('d',mode),q=fn(t.objectStore('d'));t.oncomplete=()=>r(q?.result);t.onerror=t.onabort=()=>x(t.error)});
 const span=p=>IDBKeyRange.bound(p,p+'\uffff');
 const hm=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
-const mark=(t,bad)=>{$('saved').textContent=t;$('saved').className=bad?'tip bad':'tip'};
+const mark=(t,bad)=>{$('saved').textContent=t;$('saved').className=bad?'bad':''};
 const keep=()=>{dirty=true;clearTimeout(timer);timer=setTimeout(write,400)};
 const record=()=>({id:cur.id,name:cur.name,updated:Date.now(),n:all().length,split:$('split').checked,fname:$('fname').value,sys:sys.map(g=>({name:g.name,items:g.items.map(i=>i&&{name:i.name,cap:i.cap,k:i.k,w:i.w,h:i.h,auto:!!i.auto,vec:i.vec||null,p:pid(i.blob)})}))});
 async function write(){
@@ -132,33 +305,37 @@ async function openCase(id){ // 成功回傳 true；已在別的分頁開啟回�
 async function newCase(c){const blank=!all().length&&cur.name===UN&&cur.id,id=rid(),free=await lock(id);stored=new Set;use({id,name:UN,sys:DEF.map(name=>({name,items:[]})),...c},free||(()=>{}));keep();await write();if(blank&&db)await wipe(blank);await showCases()}
 const wipe=id=>tx('readwrite',o=>{o.delete('case:'+id);o.delete(span(`p:${id}:`))}).catch(()=>{});
 
-const say=(t,act,fn)=>{$('msg').textContent=t;if(act){const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent=act;b.onclick=fn;$('msg').append(b)}};
+let hush;const quietly=()=>{clearTimeout(hush);$('msg').replaceChildren()};
+const say=(t,act,fn)=>{quietly();const m=document.createElement('span');m.textContent=t;$('msg').append(m);
+  if(act){const b=document.createElement('button');b.type='button';b.textContent=act;b.onclick=fn;$('msg').append(b)}
+  const x=document.createElement('button');x.type='button';x.className='x';x.setAttribute('aria-label','關閉訊息');x.innerHTML=svg('x');x.onclick=quietly;$('msg').append(x);
+  if(!act){const later=()=>{hush=setTimeout(()=>busy?later():quietly(),10000)};later()}};
 // 刪除照片後 items 裡留下 null，代表保留的空格
 const all=()=>sys.flatMap(g=>g.items).filter(Boolean),pagesOf=n=>Math.ceil(n/PER);
 const used=L=>{let n=L.length;while(n&&!L[n-1])n--;return n};
 const shown=L=>$('split').checked?used(L):L.length;
 const put=(L,it)=>{L[used(L)]=it};
 const count=()=>$('split').checked?sys.reduce((n,g)=>n+pagesOf(used(g.items)),0):pagesOf(used(sys.flatMap(g=>g.items)));
-const status=()=>{const a=all(),e=a.filter(i=>!i.cap.trim()).length;say(a.length?`共 ${a.length} 張照片，Word 有 ${count()} 頁。${e?`還有 ${e} 張沒有說明。`:'說明都填好了。'}`:'還沒有照片。把照片拖到下面的系統，或點「加入照片」。')};
-const change=(text,fn)=>{const old=sys.map(g=>({...g,items:g.items.map(i=>i&&{...i})})),ol=[...learn];fn();draw();keep();say(text,'復原',()=>{sys=old;learn=ol;draw();keep();status()})};
+const status=()=>{const a=all(),e=a.filter(i=>!i.cap.trim()).length;quietly();$('sum').textContent=a.length?`共 ${a.length} 張照片，Word 有 ${count()} 頁。${e?`還有 ${e} 張沒有說明。`:'說明都填好了。'}`:'還沒有照片。把照片拖到系統裡，或點「加入照片」。'};
+const change=(text,fn)=>{const old=sys.map(g=>({...g,items:g.items.map(i=>i&&{...i})})),ol=[...learn];fn();draw();keep();status();say(text,'復原',()=>{sys=old;learn=ol;draw();keep();status()})};
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 
-const ico={l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',t:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',m:'<path d="M3 7h6l2 2h10v10H3zM10 14h6M13 11l3 3-3 3"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ico={l:'<path d="M15 5l-7 7 7 7"/>',r:'<path d="M9 5l7 7-7 7"/>',t:'<path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/>',m:'<path d="M3 7h6l2 2h10v10H3zM10 14h6M13 11l3 3-3 3"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
 const op=(k,t,g,i,d)=>`<button type="button" data-op="${k}" data-g="${g}" data-i="${i}" aria-label="第 ${i+1} 張${t}" title="${t}" ${d?'disabled':''}>${svg(k)}</button>`;
 function draw(){
   hold(null);let pg=0;const split=$('split').checked;
   $('sheets').innerHTML=sys.map((G,g)=>{const L=G.items,len=shown(L),n=pagesOf(len),num=L.filter(Boolean).length;let h=`<section class="sys" data-g="${g}"><div class="bar"><input class="nm" id="nm${G.id}" data-n="${g}" maxlength="30" value="${esc(G.name)}" aria-label="系統名稱" autocomplete="off"><span>${num} 張</span>
-<button type="button" class="quiet" data-b="up" data-g="${g}" ${g?'':'disabled'}>上移</button><button type="button" class="quiet" data-b="down" data-g="${g}" ${g<sys.length-1?'':'disabled'}>下移</button>${num?`<button type="button" class="quiet" data-b="add" data-g="${g}">加入照片</button><button type="button" class="quiet" data-b="fill" data-g="${g}">空白說明填入系統名稱</button><button type="button" class="quiet" data-b="sort" data-g="${g}">依檔名排序</button>${hosted?'':`<button type="button" class="quiet" data-b="auto" data-g="${g}">重新自動分類</button>`}`:''}<button type="button" class="quiet" data-b="del" data-g="${g}">刪除系統</button></div>`;
+${num?`<button type="button" class="plus" data-b="add" data-g="${g}">加入照片</button>`:''}<button type="button" class="icon" data-b="up" data-g="${g}" aria-label="把${esc(G.name)}上移" title="上移" ${g?'':'disabled'}>${svg('up')}</button><button type="button" class="icon" data-b="down" data-g="${g}" aria-label="把${esc(G.name)}下移" title="下移" ${g<sys.length-1?'':'disabled'}>${svg('down')}</button><details class="menu"><summary>整理</summary><div>${num?`<button type="button" data-b="fill" data-g="${g}">空白說明填入系統名稱</button><button type="button" data-b="sort" data-g="${g}">依檔名排序</button>${hosted?'':`<button type="button" data-b="auto" data-g="${g}">重新自動分類</button>`}`:''}<button type="button" data-b="del" data-g="${g}">刪除系統</button></div></details></div>`;
     if(!n)h+=`<button type="button" class="empty" data-b="add" data-g="${g}">拖照片到這裡，或點一下加入</button>`;
     h+='<div class="sheets">';
     for(let p=0;p<n;p++){h+=`<figure class="sheet"><figcaption>${split?`Word 第 ${++pg} 頁`:`第 ${p*PER+1} 到 ${Math.min(len,p*PER+PER)} 格`}</figcaption><div class="paper"><div class="grid">`;
-      for(let i=p*PER;i<p*PER+PER;i++)h+=L[i]?`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><img draggable="false" data-g="${g}" data-i="${i}" alt="第 ${i+1} 張照片">${L[i].auto?'<span class="tag">自動分類</span>':''}<div class="ops">${op('l','往前移',g,i,!i)}${op('r','往後移',g,i,i===len-1&&(i+1)%PER===0)}<label title="移到其他系統">${svg('m')}<select data-m="${i}" data-g="${g}" aria-label="第 ${i+1} 張移到其他系統">${sys.map((o,k)=>`<option value="${k}" ${k===g?'selected':''}>${esc(o.name||'未命名系統')}</option>`).join('')}</select></label>${op('t','旋轉',g,i)}${op('x','刪除照片',g,i)}</div></div><input id="cap${G.id}-${i}" data-c="${i}" data-g="${g}" list="names" maxlength="50" value="${esc(L[i].cap)}" placeholder="填寫說明" aria-label="第 ${i+1} 張說明" autocomplete="off"></div>`
-        :`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><button type="button" class="add" data-b="add" data-g="${g}" data-i="${i}">加入照片</button>${i<len?`<div class="ops"><button type="button" class="gap" data-op="gap" data-g="${g}" data-i="${i}">移除空格</button></div>`:''}</div><input disabled aria-label="空白說明欄"></div>`;
+      for(let i=p*PER;i<p*PER+PER;i++)h+=L[i]?`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><img draggable="false" data-g="${g}" data-i="${i}" alt="第 ${i+1} 張照片">${L[i].auto?'<span class="tag">自動分類</span>':''}</div><input id="cap${G.id}-${i}" data-c="${i}" data-g="${g}" list="names" maxlength="50" value="${esc(L[i].cap)}" placeholder="填寫說明" aria-label="第 ${i+1} 張說明" autocomplete="off"><div class="ops">${op('l','往前移',g,i,!i)}${op('r','往後移',g,i,i===len-1&&(i+1)%PER===0)}<label title="移到其他系統">${svg('m')}<select data-m="${i}" data-g="${g}" aria-label="第 ${i+1} 張移到其他系統">${sys.map((o,k)=>`<option value="${k}" ${k===g?'selected':''}>${esc(o.name||'未命名系統')}</option>`).join('')}</select></label>${op('t','旋轉',g,i)}${op('x','刪除照片',g,i)}</div></div>`
+        :`<div class="slot"><div class="pic" data-g="${g}" data-s="${i}"><button type="button" class="add" data-b="add" data-g="${g}" data-i="${i}">加入照片</button></div><input disabled aria-label="空白說明欄"><div class="ops">${i<len?`<button type="button" class="gap" data-op="gap" data-g="${g}" data-i="${i}">移除空格</button>`:''}</div></div>`;
       h+='</div></div></figure>'}
     return h+'</div></section>'}).join('');
   document.querySelectorAll('img[data-i]').forEach(m=>m.src=url(sys[m.dataset.g].items[m.dataset.i]));
-  targets();$('save').textContent=all().length?'下載 Word':'下載空白表格';
+  targets();const any=all().length>0;$('save').textContent=any?'下載 Word':'下載空白表格';$('save').classList.toggle('main',any);$('pick').classList.toggle('main',!any);
 }
 const targets=()=>{const was=$('to').value;$('to').innerHTML=(hosted?'':'<option value="auto">自動分類</option>')+sys.map(g=>`<option value="${g.id}">${esc(g.name||'未命名系統')}</option>`).join('');if(was==='auto'||sys.some(g=>g.id==was))$('to').value=was};
 const toJpeg=async(src,turn)=>{const b=await createImageBitmap(src),k=Math.min(1,1800/Math.max(b.width,b.height)),w=Math.round(b.width*k),h=Math.round(b.height*k),c=document.createElement('canvas');
@@ -222,7 +399,7 @@ async function add(list,G,slot){
 async function resort(G){
   if(busy)return;busy=true;const out=new Map();try{await startAI();let n=0;for(const it of G.items.filter(Boolean)){say(`正在分類第 ${++n} 張，共 ${G.items.filter(Boolean).length} 張`);await breathe();out.set(it.k,await classify(it))}}catch(e){busy=false;return say('自動分類無法啟動，請確認網路後再試一次。')}
   busy=false;let ok=0;const its=G.items.filter(Boolean),L=its.length;change('',()=>{for(const it of its){const t=out.get(it.k),to=t||unsorted();it.auto=!!t;if(t)ok++;if(to!==G){G.items.splice(G.items.indexOf(it),1);put(to.items,it)}}});
-  $('msg').prepend(`已重新分類，${ok} 張有結果${L-ok?`，${L-ok} 張看不出來`:''}。`);
+  $('msg').firstChild.append(`已重新分類，${ok} 張有結果${L-ok?`，${L-ok} 張看不出來`:''}。`);
 }
 
 // Word 檔
@@ -291,7 +468,7 @@ const unzip=buf=>{const v=new DataView(buf),out=new Map;let e=buf.byteLength-22;
 const shut=()=>{$('resume').hidden=true;$('cin').setAttribute('aria-expanded','false')};
 const resumed=extra=>say(`已恢復「${cur.name}」上次的內容，共 ${all().length} 張照片，可以接著編輯。${extra||''}`);
 async function panel(){let L=[];try{await write();L=await listCases()}catch(e){}
-  $('list').innerHTML=L.map(c=>`<li><b>${esc(c.name)}</b><span>${+c.n||0} 張照片，上次編輯 ${hm(c.updated)}</span><button type="button" class="quiet" data-open="${esc(c.id)}" ${c.id===cur.id?'disabled':''}>${c.id===cur.id?'目前開啟中':'繼續編輯'}</button></li>`).join('')||'<li>這個瀏覽器裡還沒有案子。</li>';
+  $('list').innerHTML=L.map(c=>`<li><b>${esc(c.name)}</b><span>${+c.n||0} 張照片，上次編輯 ${hm(c.updated)}</span><button type="button" data-open="${esc(c.id)}" ${c.id===cur.id?'disabled':''}>${c.id===cur.id?'目前開啟中':'繼續編輯'}</button></li>`).join('')||'<li>這個瀏覽器裡還沒有案子。</li>';
   $('resume').hidden=false;$('cin').setAttribute('aria-expanded','true')}
 const isWord=f=>/\.docx?$/i.test(f.name),wrongWord=()=>{say('你選的是 Word 檔。Word 是下載的成品，不能恢復網頁內容。請從上方清單選案子，或選檔名結尾是 .fire 的進度檔。');panel()};
 async function importCase(file){
@@ -365,7 +542,7 @@ function hold(h){held=h;document.querySelectorAll('.held').forEach(x=>x.classLis
 $('drop').onclick=()=>hold(null);
 // 滑鼠拖動就開始移動；觸控要先按住，才不會和捲動頁面衝突
 let grab=null;
-const under=()=>{const e=document.elementFromPoint(grab.x,grab.y);return e?.closest('.pic')||e?.closest('.sys')};
+const under=()=>{const e=document.elementFromPoint(grab.x,grab.y);return e?.closest('.slot')?.querySelector('.pic')||e?.closest('.sys')};
 function lift(){const h=[+grab.img.dataset.g,+grab.img.dataset.i];hold(null);grab.on=true;grab.from=h;const m=new Image;m.id='ghost';m.src=grab.img.src;document.body.append(m);grab.ghost=m;document.body.classList.add('moving');grab.img.closest('.pic').classList.add('held');navigator.vibrate?.(15);track();const roll=()=>{if(!grab?.on)return;const d=grab.y<80?grab.y-80:grab.y>innerHeight-80?grab.y-innerHeight+80:0;if(d){scrollBy(0,d/4);track()}requestAnimationFrame(roll)};roll()}
 const track=()=>{grab.ghost.style.left=grab.x+'px';grab.ghost.style.top=grab.y+'px';unmark();under()?.classList.add('over')};
 function release(drop){if(!grab)return;clearTimeout(grab.wait);const t=drop&&grab.on?under():null,f=grab.from;if(grab.on){grab.ghost.remove();unmark();document.body.classList.remove('moving');document.querySelectorAll('.held').forEach(x=>x.classList.remove('held'));quiet=Date.now()}
@@ -379,13 +556,20 @@ addEventListener('pointercancel',e=>{if(grab&&e.pointerId===grab.id)release(fals
 addEventListener('touchmove',e=>{if(grab?.on)e.preventDefault()},{passive:false});
 addEventListener('contextmenu',e=>{if(grab?.touch)e.preventDefault()});
 addEventListener('click',e=>{if(Date.now()-quiet<80){e.stopPropagation();e.preventDefault()}},true);
-addEventListener('keydown',e=>{if(e.key==='Escape'){release(false);hold(null)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.menu[open]').forEach(d=>d.open=false);release(false);hold(null)}});
 // 從電腦拖檔案進來
-addEventListener('dragover',e=>{e.preventDefault();unmark();const t=e.target.closest?.('.pic,.sys');if(t)t.classList.add('over');else document.body.classList.add('drop')});
+addEventListener('dragover',e=>{e.preventDefault();unmark();const t=e.target.closest?.('.slot')?.querySelector('.pic')||e.target.closest?.('.sys');if(t)t.classList.add('over');else document.body.classList.add('drop')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget){document.body.classList.remove('drop');unmark()}});
-addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');unmark();const q=e.target.closest?.('.sys'),s=e.target.closest?.('.pic')?.dataset.s;
+addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drop');unmark();const q=e.target.closest?.('.sys'),s=e.target.closest?.('.slot')?.querySelector('.pic').dataset.s;
   if(e.dataTransfer.files.length===1&&(isCase(e.dataTransfer.files[0])||isWord(e.dataTransfer.files[0])))return importCase(e.dataTransfer.files[0]);
   if(e.dataTransfer.files.length)add(e.dataTransfer.files,q?sys[+q.dataset.g]:null,s==null?null:+s)});
+$('opts').open=matchMedia('(min-width:64.01rem)').matches;
+addEventListener('click',e=>document.querySelectorAll('.menu[open]').forEach(d=>{if(!d.contains(e.target))d.open=false}));
+if(hosted)$('about').textContent='這個版本不能自動分類，請改用 https://wang720715.github.io/fire-photo/';
+// 白天和夜晚，記在這個瀏覽器
+const night=d=>{document.documentElement.dataset.mode=d?'dark':'light';$('mode').textContent=d?'白天':'夜晚';$('mode').setAttribute('aria-pressed',d)};
+try{night(localStorage.getItem('fire-photo-mode')==='dark')}catch(e){}
+$('mode').onclick=()=>{const d=document.documentElement.dataset.mode!=='dark';night(d);try{localStorage.setItem('fire-photo-mode',d?'dark':'light')}catch(e){}};
 draw();status();
 busy=true;mark('正在讀取案子');
 (async()=>{
