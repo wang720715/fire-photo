@@ -1,5 +1,5 @@
 // 工務系統：讓網頁能裝到主畫面，並在訊號不好時仍能開啟畫面。資料同步仍需要網路。
-const V = 'gongwu-6184927fca', CORE = ['./', 'index.html', 'gongwu.js', 'config.js', 'fonts/pixel-latin.woff2', 'fonts/pixel-tc.woff2'];
+const V = 'gongwu-fdc0515d62', CORE = ['./', 'index.html', 'gongwu.js', 'config.js', 'fonts/pixel-latin.woff2', 'fonts/pixel-tc.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())) });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('gongwu-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())) });
 self.addEventListener('fetch', e => {
