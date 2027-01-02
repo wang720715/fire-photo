@@ -104,6 +104,7 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:
  <p id="note" hidden></p>
  <div class="tools" id="tools"><input type="search" id="q" placeholder="搜尋" aria-label="搜尋"></div>
  <ul id="plist"><li class="blank none">讀取工程資料中</li></ul>
+ <details id="bin" hidden><summary id="binN"></summary><ul id="binL"></ul></details>
  <div id="board" hidden><div class="lane" id="L0"></div><div class="lane" id="L1"></div></div>
  <div id="usage" hidden><span id="useN"></span><div><i id="useB"></i></div></div>
 </main>
@@ -126,6 +127,9 @@ textarea{min-height:130px;resize:vertical}
 .top{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}#usage{margin:28px 6px 0 0;font-size:14px;color:var(--soft)}#usage>div{height:14px;border:2px solid var(--edge);background:var(--card);margin-top:6px}#usage i{display:block;height:100%;background:var(--color-pick)}#usage.full{color:var(--mark);font-weight:700}#usage.full i{background:var(--color-accent)}
 #gate{width:min(420px,calc(100vw - 24px))}.gu{position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;opacity:0;pointer-events:none}
 </style>
+<style>.ed{display:flex;align-items:center;gap:4px;justify-content:flex-end}#bin{margin:22px 6px 0 0;border:2px dashed var(--edge)}#binL{list-style:none;margin:0;padding:0 14px 6px}#binL li{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0}#binL .act{margin:0}
+.tb .t{justify-content:flex-start}#pk .in2{padding:20px;display:grid;gap:14px}#pk .bar2{height:18px;border:2px solid var(--edge)}#pkB{display:block;height:100%;width:0;background:var(--color-pick)}</style>
+<dialog id="pk" aria-labelledby="pkT"><div class="in2"><h2 id="pkT"></h2><p id="pkM" role="status"></p><div class="bar2"><i id="pkB"></i></div><p class="s">壓縮檔裡有圖說、依日期分資料夾的照片、Excel 清單，以及可直接用瀏覽器打開的總覽。打包不會刪除系統裡的資料。</p><div class="end"><button type="button" id="pkX">取消</button><button type="button" class="main" id="pkGo">開始打包</button><a class="btn main" id="pkS">存檔</a></div></div></dialog>
 <dialog id="gate" aria-labelledby="gT"><form id="gForm" novalidate><h2 id="gT">進入工務系統</h2><p class="s" id="gTry">目前是單機試用，資料只存在這台電腦，其他人看不到。</p><label class="f"><span>您的姓名</span><input id="gName" autocomplete="off" maxlength="20"></label><input id="gUser" class="gu" type="email" name="username" autocomplete="username" readonly tabindex="-1" aria-hidden="true"><label class="f" id="gPwL"><span>公司共用密碼</span><input id="gPw" name="password" type="password" autocomplete="current-password"></label><label class="k" id="gKeepL"><input type="checkbox" id="gKeep" checked><span>記住我，下次自動登入<br><small>共用電腦請取消勾選</small></span></label><p class="err" id="gErr" role="alert" hidden></p><div class="end"><button type="button" class="flat" id="gOut" style="margin-right:auto" hidden>登出</button><button type="button" id="gNo" hidden>取消</button><button class="main" id="gGo">進入</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>
 <style>
@@ -150,7 +154,7 @@ const SEC={drawings:['消防圖說','新增圖說','drawing'],photos:['分日期
 const KEYS=Object.keys(SEC), DEF=[['drawings','meetings'],['photos','contacts']];
 const MIME={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
 let db,assets,user,me=null,canEdit=false,ro=false;
-let projects=[],loaded=false,pid=null,data={},unsub=[],dragging=false,cur=null,boxId=null,busy=false,timer;
+let projects=[],bin=[],loaded=false,pid=null,data={},unsub=[],dragging=false,cur=null,boxId=null,busy=false,timer;
 
 const errs={quota_exceeded:'資料庫空間已滿，請先刪除不需要的資料。',quota_or_state:'檔案空間已滿，請先刪除不需要的照片或圖說。',too_large:'檔案超過 7 MB，請壓縮後再上傳。',rate_limited:'操作太頻繁，請稍候再試。',resource_exhausted:'操作太頻繁，請稍候再試。',revoked:'連線已中斷，請重新開啟頁面。',store_unavailable:'暫時無法上傳，請再試一次。',unavailable:'暫時連不上，請再試一次。',invalid_argument:'無法儲存：這筆資料可能已被刪除，或您沒有編輯權限。'};
 const msg=e=>e?.say||(e?.code==='unsupported_type'&&e.message)||errs[e?.code]||'沒有完成，請再試一次。';
@@ -188,13 +192,14 @@ function place(){if(dragging)return;lay().forEach((ks,i)=>ks.forEach((k,j)=>{con
 
 function home(){
  const l=projects.filter(hit);
- const L=l.map(p=>[p.id,`<li><button class="grip w" id="g-${E(p.id)}" data-grip aria-label="移動「${E(p.name)}」">${GRIP}</button><h2><a href="#${E(p.id)}">${E(p.name)}</a></h2><div class="inf s">${E([p.site,p.manager&&'負責人 '+p.manager,(p.start||p.end)&&sd(p.start)+' 至 '+(sd(p.end)||'未定')].filter(Boolean).join('　'))}</div><span class="tag ${p.status==='進行中'?'go':''}">${E(p.status||'進行中')}</span></li>`]);
+ const L=l.map(p=>[p.id,`<li><button class="grip w" id="g-${E(p.id)}" data-grip aria-label="移動「${E(p.name)}」">${GRIP}</button><h2><a href="#${E(p.id)}">${E(p.name)}</a></h2><div class="inf s">${E([p.site,p.manager&&'負責人 '+p.manager,(p.start||p.end)&&sd(p.start)+' 至 '+(sd(p.end)||'未定')].filter(Boolean).join('　'))}</div><div class="ed"><span class="tag ${p.status==='進行中'?'go':''}">${E(p.status||'進行中')}</span><button class="flat w" data-act="trash" data-id="${E(p.id)}" aria-label="刪除「${E(p.name)}」">刪除</button></div></li>`]);
+ $('bin').hidden=!bin.length;$('binN').textContent=`已刪除的工程（${bin.length}）`;rows($('binL'),bin.map(p=>[p.id,`<li><div><h3>${E(p.name)}</h3><p class="s">${E(new Date(p.trash).toLocaleDateString('zh-TW'))} 刪除　${p.trashBy?`<span data-u="${E(p.trashBy)}"></span>`:''}</p></div><div class="act"><button class="w" data-act="restore" data-id="${E(p.id)}">復原</button><button class="flat w" data-act="purge" data-id="${E(p.id)}">永久刪除</button></div></li>`]));names();
  if(!dragging)rows($('plist'),L.length?L:[['none',`<li class="blank none">${!loaded?'讀取工程資料中':$('q').value.trim()?'找不到符合搜尋的工程。':'目前沒有工程。請按上方「新增工程」，建立後就能放入圖說、照片、會議與負責人。'}</li>`]])}
 
 function head(){const p=P();if(!p)return;
  $('jump').innerHTML=projects.map(x=>`<option value="${E(x.id)}"${x.id===pid?' selected':''}>${E(x.name)}</option>`).join('');
  const c=(a,b)=>`<div><span>${a}</span><strong>${E(b||'未填')}</strong></div>`;
- $('heroP').innerHTML=`<div class="t"><h2>${E(p.name)}</h2><span class="w"><button data-act="editP">編輯工程</button></span></div>`+c('工程地點',p.site)+c('工程負責人',p.manager)+c('工期',(p.start||p.end)?(sd(p.start)||'未定')+' 至 '+(sd(p.end)||'未定'):'')+c('狀態',p.status);}
+ $('heroP').innerHTML=`<div class="t"><h2>${E(p.name)}</h2><span class="w"><button data-act="editP">編輯工程</button> <button data-act="trash" data-id="${E(p.id)}">刪除工程</button></span><button data-act="pack">打包下載</button></div>`+c('工程地點',p.site)+c('工程負責人',p.manager)+c('工期',(p.start||p.end)?(sd(p.start)||'未定')+' 至 '+(sd(p.end)||'未定'):'')+c('狀態',p.status);}
 
 const byDate=(a,b)=>(b.date||'').localeCompare(a.date||'')||(b.at||0)-(a.at||0);
 const fileBtn=(f,t)=>f.asset&&/^[\w-]+$/.test(f.asset)?`<button data-act="openF" data-id="${f.asset}">${t}</button>`:'';
@@ -225,7 +230,7 @@ function route(){
  if(h&&!loaded)return;const next=ok?h:null;
  if(next!==pid){unsub.forEach(f=>f());unsub=[];pid=next;data={};KEYS.forEach(k=>{delete opened[k];$('b-'+k).replaceChildren()});$('q').value='';if($('box').open)$('box').close();
   if(pid){KEYS.forEach(k=>unsub.push(sub(k).onSnapshot(s=>{data[k]=s.docs.map(d=>({...d.data(),id:d.id}));live(s);show(k)},dead)));scrollTo(0,0)}}
- const p=!!pid;$('newP').hidden=p;$('heroP').hidden=!p;$('back').hidden=!p;$('jump').hidden=!p;$('plist').hidden=p;$('board').hidden=!p;$('q').placeholder=p?'搜尋這個工程的圖說、照片、會議、負責人':'搜尋工程名稱、地點、負責人';
+ const p=!!pid;$('newP').hidden=p;$('heroP').hidden=!p;$('back').hidden=!p;$('jump').hidden=!p;$('plist').hidden=p;if(p)$('bin').hidden=true;$('board').hidden=!p;$('q').placeholder=p?'搜尋這個工程的圖說、照片、會議、負責人':'搜尋工程名稱、地點、負責人';
  if(p){head();place();KEYS.forEach(show)}else home()}
 function live(s){if(!s.metadata.fromCache){clearTimeout(timer);status(GW.live?'即時同步中':'單機試用',true);note('')}}
 function dead(e){clearTimeout(timer);status('已中斷');note(msg(e)+' 重新開啟頁面可再連線。')}
@@ -266,7 +271,7 @@ function form(kind,id,keep){
   if(x.type==='todos')return`<div><strong>${x.n}</strong><div id="${i}">${(v.todos||[]).map(trow).join('')}</div><button type="button" data-act="addT" style="margin-top:10px">加一項待辦</button></div>`;
   const c=x.type==='area'?`<textarea id="${i}">${V}</textarea>`:x.opts?`<select id="${i}">${x.opts.map(o=>`<option${o===v[x.k]?' selected':''}>${o}</option>`).join('')}</select>`:x.type==='file'?`<input type="file" id="${i}" accept="${x.accept}"${x.multi?' multiple':''}>`:`<input id="${i}" type="${x.type||'text'}" value="${V}" autocomplete="off"${x.list?` list="${i}-l"`:''}>`+(x.list?`<datalist id="${i}-l">${x.list.map(o=>`<option value="${o}">`).join('')}</datalist>`:'');
   return`<label class="f"><span>${x.n}${x.req?'（必填）':''}</span>${c}${h}</label>`};
- $('form').innerHTML=`<h2 id="dlgT">${id?'編輯':F.verb||'新增'}${F.t}</h2>${F.fs.map(one).join('')}<p class="err" id="fErr" role="alert" hidden></p><div class="end">${kind==='project'&&id&&canEdit?'<button type="button" class="flat" data-act="delP" style="margin-right:auto">刪除工程</button>':''}<button type="button" data-act="shut">取消</button><button class="main" id="fGo">${F.verb||'儲存'}</button></div>`;
+ $('form').innerHTML=`<h2 id="dlgT">${id?'編輯':F.verb||'新增'}${F.t}</h2>${F.fs.map(one).join('')}<p class="err" id="fErr" role="alert" hidden></p><div class="end"><button type="button" data-act="shut">取消</button><button class="main" id="fGo">${F.verb||'儲存'}</button></div>`;
  if(!$('dlg').open)$('dlg').showModal()}
 function read(){const v={},files={};cur.F.fs.flat().forEach(x=>{const e=$('f-'+x.k);if(!e)return;if(x.type==='file')files[x.k]=e.files;else if(x.type==='check')v[x.k]=e.checked;else if(x.type==='todos')v.todos=[...e.children].map(r=>{const i=r.querySelectorAll('input');return{id:r.dataset.t,t:i[0].value.trim(),who:i[1].value.trim(),due:i[2].value}});else v[x.k]=e.value.trim()});return{v,files}}
 $('form').addEventListener('submit',async ev=>{ev.preventDefault();if(busy)return;const bad=t=>{$('fErr').textContent=t;$('fErr').hidden=!t};bad('');
@@ -300,8 +305,20 @@ let askDone;function ask(t,m,type){$('askT').textContent=t;$('askM').textContent
 $('askF').onsubmit=e=>{e.preventDefault();askDone?.(true)};$('askN').onclick=()=>askDone?.(false);$('ask').addEventListener('close',()=>askDone?.(false));
 const files=x=>[x.asset,...Object.values(x.history||{}).map(h=>h?.asset)].filter(Boolean);
 async function wipe(k,x,p=pid){await db.doc(`projects/${p}/${k}/${x.id}`).delete();if(assets)for(const a of files(x))try{await assets.delete(a)}catch{}}
-async function delP(){const p=P();if(!p)return;$('dlg').close();if(!await ask('刪除整個工程？','圖說、照片、會議與負責人會一併刪除，所有人都看不到，而且無法復原。',p.name))return;
- try{status('刪除中');for(const k of KEYS){const s=await db.collection(`projects/${p.id}/${k}`).get();for(const d of s.docs)await wipe(k,{...d.data(),id:d.id},p.id)}await db.doc('projects/'+p.id).delete();location.hash='';toast('已刪除工程')}catch(e){toast(msg(e))}status(GW.live?'即時同步中':'單機試用',true)}
+const inBin=id=>bin.find(p=>p.id===id);
+async function trash(id){const p=projects.find(p=>p.id===id);if(!p||!await ask(`刪除「${p.name}」？`,'會移到工程總表最下方的「已刪除的工程」，資料都還在，隨時可以復原。'))return;
+ try{await db.doc('projects/'+id).update({trash:Date.now(),trashBy:me});if(pid===id)location.hash='';toast('已刪除，可在工程總表最下方復原')}catch(e){toast(msg(e))}}
+async function purge(id){const p=inBin(id);if(!p||!await ask('永久刪除這個工程？','圖說、照片、會議與負責人會全部刪除，無法復原。需要留存請先復原，再到工程裡打包下載。',p.name))return;
+ try{toast('永久刪除中，請不要關閉頁面');for(const k of KEYS){const s=await db.collection(`projects/${p.id}/${k}`).get();for(const d of s.docs)await wipe(k,{...d.data(),id:d.id},p.id)}await db.doc('projects/'+p.id).delete();toast('已永久刪除')}catch(e){toast(msg(e)+' 可以再按一次永久刪除。')}}
+/* 打包下載 */
+let pk=null;const mb=n=>n<1e6?Math.max(1,Math.round(n/1e3))+' KB':(n/1e6).toFixed(n<1e7?1:0)+' MB';
+async function packUp(){const p=P();if(!p||pk)return;const my=pk={};$('pkT').textContent=`打包「${p.name}」`;$('pkM').textContent='計算中';$('pkB').style.width='0';$('pkGo').hidden=$('pkS').hidden=true;$('pkX').textContent='取消';$('pk').showModal();
+ try{const a=await GW.archive(p);if(pk!==my)return;const s=a.src;$('pkM').textContent=`圖說 ${s.drawings.length} 份、照片 ${s.photos.length} 張、會議 ${s.meetings.length} 場、負責人 ${s.contacts.length} 位，檔案約 ${mb(a.bytes)}。${a.bytes>1e8?'檔案較大，建議用電腦下載。':''}`;$('pkGo').hidden=false;
+  $('pkGo').onclick=async()=>{$('pkGo').hidden=true;my.run=true;try{const r=await a.run((n,t)=>{$('pkM').textContent=t?`打包中，${n} / ${t} 個檔案。請不要關閉頁面。`:'打包中';$('pkB').style.width=(t?n/t*100:100)+'%'},()=>pk!==my);if(pk!==my)return;my.run=false;
+    my.url=URL.createObjectURL(r.blob);$('pkS').href=my.url;$('pkS').download=r.name;$('pkS').hidden=false;$('pkX').textContent='關閉';$('pkB').style.width='100%';$('pkM').textContent=(r.missing?`打包完成，但有 ${r.missing} 個檔案在系統裡找不到，清單在壓縮檔的「缺少的檔案.txt」。`:`打包完成，${r.files} 個檔案都放進去了。`)+`壓縮檔 ${mb(r.blob.size)}。`}
+   catch(e){if(pk===my){my.run=false;$('pkM').textContent='打包沒有完成：'+msg(e);$('pkGo').hidden=false}}}}
+ catch(e){if(pk===my)$('pkM').textContent='讀取資料失敗：'+msg(e)}}
+$('pkX').onclick=()=>$('pk').close();$('pk').addEventListener('close',()=>{const u=pk?.url;pk=null;if(u)setTimeout(()=>URL.revokeObjectURL(u),60000)});addEventListener('beforeunload',e=>{if(pk?.run)e.preventDefault()});
 
 /* 移動位置 */
 async function saveLay(l){const p=P();p.layout={a:l[0],b:l[1]};place();try{await pd().update({layout:p.layout})}catch(e){toast(msg(e))}}
@@ -330,7 +347,7 @@ document.addEventListener('keydown',e=>{const g=e.target.closest?.('[data-grip]'
 const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('已複製')).catch(()=>toast('瀏覽器不允許複製，請手動選取文字。'));
 const ACT={
  openF:b=>GW.view(b.dataset.id,b.closest('.it').querySelector('h3').textContent+(/^版次/.test(b.textContent)?' '+b.textContent:'')).catch(e=>toast(msg(e))),
- new:b=>{if(!db)return toast('資料庫尚未連線，請稍候。');if(b.dataset.kind==='photos'&&!assets)return toast('您的權限無法上傳照片。');form(b.dataset.kind)},edit:b=>form(b.dataset.kind,b.dataset.id),editP:()=>form('project',pid),delP,shut:()=>{if(!busy)$('dlg').close()},
+ new:b=>{if(!db)return toast('資料庫尚未連線，請稍候。');if(b.dataset.kind==='photos'&&!assets)return toast('您的權限無法上傳照片。');form(b.dataset.kind)},edit:b=>form(b.dataset.kind,b.dataset.id),editP:()=>form('project',pid),trash:b=>trash(b.dataset.id),purge:b=>purge(b.dataset.id),restore:b=>db.doc('projects/'+b.dataset.id).update({trash:0}).then(()=>toast('已復原'),e=>toast(msg(e))),pack:packUp,shut:()=>{if(!busy)$('dlg').close()},
  addT:()=>{$('f-todos').insertAdjacentHTML('beforeend',trow());$('f-todos').lastElementChild.firstElementChild.focus()},rmT:b=>b.closest('.tr').remove(),
  fold:b=>{const s=b.closest('.pn');fold(s);try{localStorage.setItem('fold',JSON.stringify(KEYS.filter(k=>$('pn-'+k).classList.contains('shut'))))}catch{}},
  photo:b=>{boxId=b.dataset.id;boxShow()},prev:()=>step(-1),next:()=>step(1),shutBox:()=>$('box').close(),editPhoto:()=>{const i=boxId;$('box').close();form('photo',i)},
@@ -374,7 +391,7 @@ async function start(st){
  if(user){me=await user.id();canEdit=await user.canEdit();ro=(await user.can('data.write'))===false}
  document.body.classList.toggle('ro',ro);
  meet(use);use('assets')?.then?.(a=>{assets=a;$('a-photos').hidden=!a});
- db.collection('projects').onSnapshot(s=>{projects=s.docs.map(d=>({...d.data(),id:d.id}));sortP();if(!s.metadata.fromCache||projects.length)loaded=true;live(s);const gone=pid&&!projects.some(p=>p.id===pid);if(!dragging)route();if(gone&&loaded)toast('這個工程已被刪除。');
+ db.collection('projects').onSnapshot(s=>{const all=s.docs.map(d=>({...d.data(),id:d.id}));projects=all.filter(p=>!p.trash);bin=all.filter(p=>p.trash).sort((a,b)=>b.trash-a.trash);sortP();if(!s.metadata.fromCache||all.length)loaded=true;live(s);const gone=pid&&!projects.some(p=>p.id===pid);if(!dragging)route();if(gone&&loaded)toast('這個工程已被刪除。');
   if(pend&&loaded&&(pend.pid||null)===pid){const p=pend;if(!p.id||p.kind==='project'){pend=null;form(p.kind,p.id,p.keep)}else if(data[HOME[p.kind]]){pend=null;form(p.kind,p.id,p.keep)}else pend=null}},dead)}
 GW.ready.then(()=>{start({});let was=false;GW.onConn(c=>{if(c){was=true;if(loaded)status(GW.live?'即時同步中':'單機試用',true)}else if(was)status('離線中，連上後會自動同步')})});
 }
